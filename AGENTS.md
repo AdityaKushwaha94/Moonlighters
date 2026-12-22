@@ -140,6 +140,36 @@ First failure stops the item, undoes the change, and records the reason.
 - Before a run, record a baseline: the fork's SonarQube numbers, and the target's tests run twice
   untouched. A test that fails on untouched code is listed as known and never blamed on an item.
 
+### Log events
+
+What the engine writes to `state/run.log.jsonl`. The morning report reads these; counts of final
+results should come from the board, and the log gives the timeline.
+
+| `kind` | `itemId` | `data` |
+|---|---|---|
+| `process.started` | | `pid`, `crew`, `resumed`, `node` |
+| `process.resumed` | yes | `from: "checkpoint"` with `next` (step ids), or `from: "start"` |
+| `process.stopped` | | `signal`, `pid` |
+| `heartbeat` | | `pid`, `uptimeSeconds`, `currentItemId`, `counts` |
+| `scout.finished` / `scout.failed` | | `chore`, `found` / `chore`, `error` |
+| `board.created` | | `counts` |
+| `plan.chosen` | | `chosen`, `reason`, `candidates` (the Planner agent's pick) |
+| `plan.fallback` | | `why`, `chosen` (the Planner fell back to the fixed order) |
+| `plan.changed` | yes | `added` (item ids a merge revealed), `because` |
+| `item.started` | yes | `attempts` |
+| `step.started` | yes | `step` |
+| `check.finished` | yes | `check`, `pass`, `detail` |
+| `step.finished` | yes | `step`, and `commit` for the merge step |
+| `item.merged` | yes | `commit` |
+| `item.skipped` | yes | `step`, `reason`: failed before `remove`, nothing was changed |
+| `item.undone` | yes | `step`, `reason`: failed from `remove` onward, the change was undone |
+| `rescan.failed` / `undo.failed` / `resume.failed` | yes | `error` |
+| `run.finished` | | `counts`, `stoppedBy` |
+
+Exactly one of `item.merged`, `item.skipped`, `item.undone` is logged per item, also across kills.
+"Saved by the Skeptic" is `item.skipped` with `data.step` equal to `doubted`. A crash that was
+resumed is a `process.started` with `resumed: true`.
+
 ## Omega pattern (verified on `@future-agi/omega-core@1.9.0`, Node 22.22)
 
 One Omega workflow per item. The runner emits `workflow.checkpointed` after every superstep and
@@ -209,6 +239,33 @@ tirion --prompt @<instruction file> -C <target working copy> --format result-jso
 
 Exit 0 completed, 1 stopped or refused, 75 connection lost (safe to retry once), 143 timeout.
 Tirion gets no GitHub or SonarQube token. Our own code commits, pushes and merges.
+
+## The target, learned the hard way (22 Dec)
+
+- Run every `uv` command in the target with `UV_FROZEN=1`. Without it `uv run` rewrites
+  `uv.lock`, and the in-bounds check would then reject every item.
+- The fork's default branch is `mealie-next`, not `main`.
+- A scout's finding is a candidate, not a fact. Of the 36 blocks ruff's ERA001 flags in mealie as
+  commented-out code, about 6 are dead code. The rest are semgrep test markers (`# ruleid:`,
+  `# ok:`), documentation examples of data shapes, and code-generation markers (`# CODE_GEN_ID`).
+  Deleting those passes every test. So the Skeptic (check 3) judges every fix item, commented-out
+  code included: is this dead code, or a comment that carries meaning?
+- A flagged range can be part of a larger comment block. The instruction to Tirion names the whole
+  block to delete, and the in-bounds check compares against that block.
+- Every run gets its own state folder (`--state-dir state/night-1`). The engine resumes whatever
+  board it finds.
+- Measured, Tirion headless under `--prompt-permission-mode fail-on-ask`, no permission stops:
+  one dead line deleted in 9 seconds on a gateway model (environment: `PATH`, `HOME`, the model
+  key), six lines in two blocks deleted in 11 seconds on a Claude plan (environment: `PATH`,
+  `HOME`, `USER`; without `USER` the plan sign-in is not found). Both diffs were exactly the lines
+  asked for.
+- After a deletion, run the target's formatter on the changed file (`uv run ruff format <file>`).
+  Deleting a block can leave a run of blank lines, and mealie's own lint (`ruff format --check`)
+  then fails. The in-bounds check has to accept the formatter's blank-line removals in that file.
+- Measured: mealie's full test run after a one-line deletion, 3,974 passed, between 91 and 224
+  seconds depending on machine load. So one item that reaches the tests costs about 2 to 4
+  minutes before SonarQube. Six hours needs on the order of a hundred such items, or many more
+  that stop early at the Skeptic. Size the queue from this, not from the scout's raw count.
 
 ## Commands
 
