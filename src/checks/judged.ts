@@ -34,7 +34,17 @@ function defaultSleep(ms: number): Promise<void> {
 function what(item: Item): string {
   if (item.chore === "commented-code") return "commented-out code";
   if (item.chore === "unused-code") return `unused ${item.symbol ?? "code"}`;
+  if (item.chore === "lint") return item.source.rule ?? "a lint finding";
   return item.chore;
+}
+
+function verb(item: Item): string {
+  return item.chore === "commented-code" || item.chore === "unused-code" ? "remove" : "fix";
+}
+
+function finding(item: Item): string[] {
+  const message = item.source.message;
+  return item.chore === "lint" && message !== undefined && message !== "" ? [`Finding: ${message}`] : [];
 }
 
 function foundBy(item: Item): string {
@@ -43,10 +53,11 @@ function foundBy(item: Item): string {
 
 export function commitMessage(item: Item): string {
   return [
-    `chore(janitor): remove ${what(item)} in ${item.file}`,
+    `chore(janitor): ${verb(item)} ${what(item)} in ${item.file}`,
     "",
     `Item: ${item.id}`,
-    `Found by: ${foundBy(item)}`
+    `Found by: ${foundBy(item)}`,
+    ...finding(item)
   ].join("\n");
 }
 
@@ -54,13 +65,14 @@ export function pullRequestText(item: Item): { title: string; body: string } {
   const lines = [
     `Item: ${item.id}`,
     `Found by: ${foundBy(item)}`,
+    ...finding(item),
     "",
     ...item.checks.map((c) => `${c.check}: ${c.pass ? "pass" : "fail"}, ${c.detail}`),
     "",
     UPSTREAM_NOTE
   ];
   return {
-    title: `Night Janitor: remove ${what(item)} in ${item.file}:${item.startLine}`,
+    title: `Night Janitor: ${verb(item)} ${what(item)} in ${item.file}:${item.startLine}`,
     body: lines.join("\n")
   };
 }

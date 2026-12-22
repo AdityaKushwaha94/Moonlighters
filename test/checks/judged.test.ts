@@ -354,8 +354,50 @@ test("commitMessage for an unused-code item, with and without a symbol or rule",
   const bare = makeItem({ chore: "unused-code", source: { tool: "vulture" } });
   assert.equal(commitMessage(bare).split("\n")[0], `chore(janitor): remove unused code in ${FILE}`);
   assert.equal(commitMessage(bare).split("\n")[3], "Found by: vulture");
-  const other = makeItem({ chore: "lint" });
-  assert.equal(commitMessage(other).split("\n")[0], `chore(janitor): remove lint in ${FILE}`);
+});
+
+const LINT_MESSAGE = "Unnecessary `else` after `return` statement";
+
+function makeLint(source: Item["source"]): Item {
+  return makeItem({ id: `lint:${FILE}:12`, chore: "lint", startLine: 12, source });
+}
+
+test("commitMessage for a lint item names the rule and the finding", () => {
+  const item = makeLint({ tool: "ruff", rule: "RET505", message: LINT_MESSAGE });
+  assert.equal(
+    commitMessage(item),
+    [
+      `chore(janitor): fix RET505 in ${FILE}`,
+      "",
+      `Item: lint:${FILE}:12`,
+      "Found by: ruff RET505",
+      `Finding: ${LINT_MESSAGE}`
+    ].join("\n")
+  );
+});
+
+test("pullRequestText for a lint item names the rule and the finding", () => {
+  const text = pullRequestText(makeLint({ tool: "ruff", rule: "RET505", message: LINT_MESSAGE }));
+  assert.equal(text.title, `Night Janitor: fix RET505 in ${FILE}:12`);
+  const lines = text.body.split("\n");
+  assert.equal(lines[1], "Found by: ruff RET505");
+  assert.equal(lines[2], `Finding: ${LINT_MESSAGE}`);
+});
+
+test("a lint item with no rule reads a lint finding, with no Finding line without a message", () => {
+  const item = makeLint({ tool: "ruff" });
+  assert.equal(commitMessage(item).split("\n")[0], `chore(janitor): fix a lint finding in ${FILE}`);
+  assert.ok(!commitMessage(item).includes("Finding:"));
+  const text = pullRequestText(item);
+  assert.equal(text.title, `Night Janitor: fix a lint finding in ${FILE}:12`);
+  assert.ok(!text.body.includes("Finding:"));
+});
+
+test("other chores use fix, keep their chore name and get no Finding line", () => {
+  const item = makeItem({ chore: "typecheck", source: { tool: "mypy", rule: "x", message: "m" } });
+  assert.equal(commitMessage(item).split("\n")[0], `chore(janitor): fix typecheck in ${FILE}`);
+  assert.ok(!commitMessage(item).includes("Finding:"));
+  assert.equal(pullRequestText(item).title, `Night Janitor: fix typecheck in ${FILE}:10`);
 });
 
 test("pullRequestText for commented-code and unused-code items", () => {
