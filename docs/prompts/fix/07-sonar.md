@@ -5,6 +5,9 @@ Write only `src/fix/sonar.ts` and `test/fix/sonar.test.ts`. Imports of our files
 extension, types with `import type`. No enums, no parameter properties, no new dependencies:
 use the built-in `fetch`.
 
+SonarQube rules that already failed a pull request here: never call `.sort()` without a compare
+function; no regular expression in which two neighbouring parts can match the same characters.
+
 ## Behaviour
 
 SonarQube Cloud analyses every pull request in our fork by itself. This file only reads the result.

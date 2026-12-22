@@ -5,6 +5,9 @@ Read `AGENTS.md` ("The six checks", "The target, learned the hard way"), `src/co
 `test/checks/proven.test.ts`. Imports of our files use the `.ts` extension, types with
 `import type`. No enums, no parameter properties, no new dependencies.
 
+SonarQube rules that already failed a pull request here: never call `.sort()` without a compare
+function; no regular expression in which two neighbouring parts can match the same characters.
+
 ## Behaviour
 
 The change is already in the target working copy. This check proves it: the finding is gone, and
@@ -12,6 +15,7 @@ the target's own format check, lint and full test suite still pass.
 
 ```ts
 export interface ProvenDeps {
+  targetRoot: string;                               // already checked by safeRoot
   scouts: Scout[];                                  // the same finders that produced the items
   exec: Exec;                                       // from ../fix/exec.ts
   commands: { formatCheck: string[]; lint: string[]; test: string[] };   // "{file}" becomes item.file
@@ -25,10 +29,10 @@ export function provenCheck(deps: ProvenDeps): Check;     // name "proven"
 becomes `pass: false` with the message.
 
 1. The chore's own proof. Find the scout whose `chore` equals `item.chore`. No such scout: skip
-   this step. Call `scout.find(ctx.targetRoot)`. For `unused-code`, fail if any found item has the
+   this step. Call `scout.find(deps.targetRoot)`. For `unused-code`, fail if any found item has the
    same `file` and `symbol`. For every other chore, fail if any found item has the same `id`.
    Detail on failure: `<tool> still reports <file>:<startLine>`.
-2. `commands.formatCheck`, then `commands.lint`, each with `cwd: ctx.targetRoot`. Exit code 0
+2. `commands.formatCheck`, then `commands.lint`, each with `cwd: deps.targetRoot`. Never use `ctx.targetRoot` here. Exit code 0
    passes. Otherwise fail with the command's first word pair (for example `ruff format`) and the
    last 300 characters of its output.
 3. `commands.test` with `timeoutMs: testTimeoutMs`. `timedOut`: fail,
