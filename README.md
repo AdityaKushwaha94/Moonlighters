@@ -29,6 +29,17 @@ All three: the crew fixes it overnight. No proof: the crew finds it, reports it,
 
 **Omega** runs the loop, saves progress after every step, and resumes after a crash.
 
+## Team
+
+| Name | Part |
+|---|---|
+| Yogesh | Engine and Planner, the six-hour run |
+| Soumyadeep | Scouts, the target working copy |
+| Aditya | Fix and prove, GitHub and SonarQube |
+| Sahil | Skeptic, morning report, submission |
+
+The full work plan is in [docs/WORKPLAN.md](docs/WORKPLAN.md).
+
 ## Run it
 
 _To come: setup, environment variables, `npm run night`, `npm run report`._
