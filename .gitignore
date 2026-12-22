@@ -9,3 +9,6 @@ coverage/
 .omega/
 .scannerwork/
 target-work/
+
+# Raw trajectory bundles written next to session exports; the HTML export is what we commit.
+docs/tirion-sessions/*.atif/
