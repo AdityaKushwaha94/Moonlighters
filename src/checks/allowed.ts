@@ -1,6 +1,6 @@
 import type { Check, ChoreId, Item } from "../contracts.ts";
 
-const FIX_CHORES: ChoreId[] = ["commented-code", "unused-code", "sonar-finding"];
+const FIX_CHORES: ChoreId[] = ["commented-code", "unused-code", "sonar-finding", "lint"];
 
 // Words block anywhere in the path: over-blocking ("author") is the safe mistake.
 const BLOCKED: [rule: string, pattern: RegExp][] = [
