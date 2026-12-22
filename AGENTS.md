@@ -43,14 +43,18 @@ Three tools are mandatory:
 ```
 src/contracts.ts        shared types below. Change only by agreement of all four.
 src/engine/             P1  loop, board, log, resume, planner agent
-src/scouts/             P2  one finder per chore, import map
+src/scouts/             P2  one finder per chore, import map, name search for the Skeptic
 src/checks/             P2  checks 1-2 (found, allowed)   P3  checks 4-6 (bounds, proven, judged)
 src/fix/                P3  Tirion call, git operations, SonarQube client, merge or undo
 src/skeptic/            P4  Skeptic agent (check 3)
 src/report/             P4  morning report
 test/                   mirrors src/
 state/                  runtime only, gitignored: board.json, checkpoint.json, run.log.jsonl
+runs/                   committed evidence: the run log and morning report, one folder per run
+docs/tirion-sessions/   exported Tirion sessions, proof that Tirion built this
 ```
+
+P1 Yogesh, P2 Soumyadeep, P3 Aditya, P4 Sahil. Details in `docs/WORKPLAN.md`.
 
 ## Contracts (`src/contracts.ts`)
 
@@ -115,11 +119,14 @@ First failure stops the item, undoes the change, and records the reason.
 1. **found**: a tool flagged it (SonarQube, a linter, a test run, a search). Plain code.
 2. **allowed**: chore is on the fix list and the file is not auth, payments, migrations or CI. Plain code.
 3. **doubted**: the Skeptic agent finds no reason the change is unsafe (framework callbacks, required
-   parameters, names built at runtime, re-exports).
+   parameters, names built at runtime, re-exports). The Skeptic can only block: a timeout, an
+   error or an answer that fails validation counts as unsafe.
 4. **in-bounds**: the diff stays inside the chore's limits. Deletions only remove lines; fixes touch
    only the flagged file; no test file is changed.
 5. **proven**: the chore's own proof passes, plus the target's build and full test suite.
-6. **judged**: SonarQube analyses the change: no new issues, quality gate passes.
+6. **judged**: SonarQube analyses the change: no new issues, quality gate passes. The pull request
+   targets the fork's default branch, the only one SonarQube Cloud's free plan analyses pull
+   requests against. Look for an existing pull request for the item before opening one.
 
 ## Board and log
 
@@ -128,6 +135,10 @@ First failure stops the item, undoes the change, and records the reason.
   60 seconds so the log proves continuous unattended running. Log `process.started` with the pid on
   every start, and `process.resumed` with the item and step resumed from.
 - `state/checkpoint.json` holds the latest Omega workflow checkpoint for the item in flight.
+- After a run, copy `state/run.log.jsonl` and the morning report into `runs/<runId>/` and commit
+  them unchanged. `state/` is gitignored, and the six-hour log has to be in the repo.
+- Before a run, record a baseline: the fork's SonarQube numbers, and the target's tests run twice
+  untouched. A test that fails on untouched code is listed as known and never blamed on an item.
 
 ## Omega pattern (verified on `@future-agi/omega-core@1.9.0`, Node 22.22)
 
