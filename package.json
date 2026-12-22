@@ -1,0 +1,26 @@
+{
+  "name": "night-janitor",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A planner and its crew of agents that find routine chores in a repository, fix the safe ones overnight, and prove each one.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "scripts": {
+    "test": "node --test --experimental-test-coverage --test-coverage-include=\"src/**\" --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=coverage/lcov.info \"test/**/*.test.ts\"",
+    "typecheck": "tsc --noEmit",
+    "lint": "tsc --noEmit",
+    "night": "node src/engine/night.ts",
+    "report": "node src/report/cli.ts",
+    "pretest": "node -e \"fs.mkdirSync('coverage',{recursive:true})\""
+  },
+  "dependencies": {
+    "@future-agi/omega-core": "1.9.0"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.8",
+    "typescript": "7.1.2"
+  }
+}
