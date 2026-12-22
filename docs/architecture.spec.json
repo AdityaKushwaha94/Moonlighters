@@ -1,0 +1,390 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Night Janitor: architecture",
+    "locale": "en",
+    "quality_profile": "showcase",
+    "viewBox": [
+      1030,
+      600
+    ],
+    "legend": {
+      "mode": "auto",
+      "entries": {
+        "backend": {
+          "label": "Plain code"
+        },
+        "messagebus": {
+          "label": "AI agent"
+        },
+        "database": {
+          "label": "State on disk"
+        },
+        "frontend": {
+          "label": "Web view"
+        },
+        "external": {
+          "label": "Outside service"
+        }
+      }
+    },
+    "views": [
+      {
+        "id": "one-item",
+        "label": "One item, eight steps",
+        "focus": [
+          "planner",
+          "gate",
+          "skeptic",
+          "tirion",
+          "proof",
+          "judge"
+        ],
+        "note": "The Planner picks one item; an Omega workflow takes it through six checks, the change and the merge."
+      },
+      {
+        "id": "survive-a-kill",
+        "label": "Surviving a kill",
+        "focus": [
+          "planner",
+          "state",
+          "watch"
+        ],
+        "note": "Board, checkpoint and log are written after every step, so a restart resumes at the step in flight."
+      },
+      {
+        "id": "outside",
+        "label": "Outside services",
+        "focus": [
+          "skeptic",
+          "tirion",
+          "judge",
+          "model",
+          "github",
+          "sonar"
+        ],
+        "note": "Only the judge step holds tokens. Tirion gets the model key and nothing else."
+      }
+    ]
+  },
+  "components": [
+    {
+      "id": "model",
+      "type": "external",
+      "label": "Model gateway",
+      "sublabel": "LLM API",
+      "pos": [
+        830,
+        30
+      ],
+      "size": [
+        150,
+        64
+      ]
+    },
+    {
+      "id": "github",
+      "type": "external",
+      "label": "GitHub fork",
+      "sublabel": "mealie-next, never upstream",
+      "pos": [
+        622,
+        460
+      ],
+      "size": [
+        186,
+        64
+      ]
+    },
+    {
+      "id": "sonar",
+      "type": "external",
+      "label": "SonarQube Cloud",
+      "sublabel": "judges each pull request",
+      "pos": [
+        830,
+        460
+      ],
+      "size": [
+        150,
+        64
+      ]
+    },
+    {
+      "id": "scouts",
+      "type": "backend",
+      "label": "Scouts",
+      "sublabel": "ruff, vulture, Sonar",
+      "pos": [
+        50,
+        190
+      ],
+      "size": [
+        150,
+        70
+      ],
+      "tag": "find candidates"
+    },
+    {
+      "id": "planner",
+      "type": "messagebus",
+      "label": "Planner",
+      "sublabel": "Omega agent",
+      "pos": [
+        240,
+        190
+      ],
+      "size": [
+        150,
+        70
+      ],
+      "tag": "picks next item"
+    },
+    {
+      "id": "gate",
+      "type": "backend",
+      "label": "Found, Allowed",
+      "sublabel": "checks 1 and 2",
+      "pos": [
+        450,
+        190
+      ],
+      "size": [
+        150,
+        70
+      ]
+    },
+    {
+      "id": "skeptic",
+      "type": "messagebus",
+      "label": "Skeptic",
+      "sublabel": "check 3: rules + agent",
+      "pos": [
+        640,
+        190
+      ],
+      "size": [
+        150,
+        70
+      ],
+      "tag": "can only block"
+    },
+    {
+      "id": "tirion",
+      "type": "messagebus",
+      "label": "Tirion",
+      "sublabel": "edits the mealie copy",
+      "pos": [
+        830,
+        190
+      ],
+      "size": [
+        150,
+        70
+      ],
+      "tag": "no tokens"
+    },
+    {
+      "id": "proof",
+      "type": "backend",
+      "label": "In bounds, Proven",
+      "sublabel": "checks 4, 5: diff, tests",
+      "pos": [
+        830,
+        320
+      ],
+      "size": [
+        150,
+        70
+      ]
+    },
+    {
+      "id": "judge",
+      "type": "backend",
+      "label": "Judged, Merge",
+      "sublabel": "check 6, merge or undo",
+      "pos": [
+        640,
+        320
+      ],
+      "size": [
+        150,
+        70
+      ]
+    },
+    {
+      "id": "state",
+      "type": "database",
+      "label": "State on disk",
+      "sublabel": "board, checkpoint, log",
+      "pos": [
+        240,
+        460
+      ],
+      "size": [
+        150,
+        70
+      ],
+      "tag": "after every step"
+    },
+    {
+      "id": "watch",
+      "type": "frontend",
+      "label": "Web view",
+      "sublabel": "npm run watch",
+      "pos": [
+        50,
+        460
+      ],
+      "size": [
+        150,
+        70
+      ],
+      "tag": "read-only"
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Engine: one Node process, runs all night",
+      "wraps": [
+        "scouts",
+        "planner",
+        "gate",
+        "skeptic",
+        "tirion",
+        "proof",
+        "judge"
+      ]
+    },
+    {
+      "kind": "security-group",
+      "label": "Omega workflow: one per item, checkpoint each step",
+      "wraps": [
+        "gate",
+        "skeptic",
+        "tirion",
+        "proof",
+        "judge"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "scouts-to-planner",
+      "from": "scouts",
+      "to": "planner",
+      "label": "board",
+      "labelDy": 59
+    },
+    {
+      "id": "planner-to-gate",
+      "from": "planner",
+      "to": "gate",
+      "label": "one item",
+      "variant": "emphasis",
+      "labelDy": 59
+    },
+    {
+      "id": "gate-to-skeptic",
+      "from": "gate",
+      "to": "skeptic",
+      "variant": "emphasis"
+    },
+    {
+      "id": "skeptic-to-tirion",
+      "from": "skeptic",
+      "to": "tirion",
+      "label": "if safe",
+      "variant": "emphasis",
+      "labelDy": 59
+    },
+    {
+      "id": "tirion-to-proof",
+      "from": "tirion",
+      "to": "proof",
+      "variant": "emphasis",
+      "fromSide": "bottom",
+      "toSide": "top"
+    },
+    {
+      "id": "proof-to-judge",
+      "from": "proof",
+      "to": "judge",
+      "variant": "emphasis"
+    },
+    {
+      "id": "planner-state",
+      "from": "planner",
+      "to": "state",
+      "label": "pick, settle",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "labelDy": 40
+    },
+    {
+      "id": "state-to-watch",
+      "from": "state",
+      "to": "watch",
+      "label": "reads only",
+      "variant": "dashed",
+      "labelDy": -40
+    },
+    {
+      "id": "tirion-model",
+      "from": "tirion",
+      "to": "model",
+      "label": "model calls",
+      "variant": "dashed",
+      "fromSide": "top",
+      "toSide": "bottom"
+    },
+    {
+      "id": "judge-github",
+      "from": "judge",
+      "to": "github",
+      "label": "push, PR, merge",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "labelDy": 24,
+      "labelDx": -52
+    },
+    {
+      "id": "judge-sonar",
+      "from": "judge",
+      "to": "sonar",
+      "label": "verdict",
+      "variant": "security",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "labelSegment": 1
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "The three required tools",
+      "items": [
+        "Omega runs each item as a workflow with checkpoints, and the Planner and Skeptic agents",
+        "Tirion makes every code change; SonarQube judges it"
+      ]
+    },
+    {
+      "dot": "violet",
+      "title": "AI can only say no",
+      "items": [
+        "Planner, Skeptic and Tirion are the only AI steps",
+        "The diff check, the tests and SonarQube decide yes"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Surviving a kill",
+      "items": [
+        "Board, checkpoint and log are saved after every step",
+        "A restart resumes at the step in flight"
+      ]
+    }
+  ]
+}
