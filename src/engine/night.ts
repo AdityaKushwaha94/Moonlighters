@@ -4,7 +4,7 @@ import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import type { Crew } from "./crew.ts";
 import { createRealCrew } from "./crew-real.ts";
-import { createLogger } from "./log.ts";
+import { createLogger, readLog } from "./log.ts";
 import { loadBoard } from "./board.ts";
 import { runNight } from "./loop.ts";
 import { createPlanner } from "./planner.ts";
@@ -17,10 +17,11 @@ export interface NightArgs {
   items?: number;
   stepDelayMs?: number;
   planner: "fixed" | "agent";
+  hours?: number;                 // length of the shift; with it the night waits out an empty queue
   model?: string;                 // set only with planner "agent", from OMEGA_MODEL
 }
 
-const USAGE = "usage: npm run night -- --crew <stub|real> [--target <path>] [--state-dir <path>] [--items <n>] [--step-delay-ms <n>] [--planner <fixed|agent>]";
+const USAGE = "usage: npm run night -- --crew <stub|real> [--target <path>] [--state-dir <path>] [--items <n>] [--step-delay-ms <n>] [--planner <fixed|agent>] [--hours <n>]";
 
 export function parseNightArgs(argv: readonly string[], env: Record<string, string | undefined>): NightArgs {
   const values = new Map<string, string>();
@@ -44,6 +45,12 @@ export function parseNightArgs(argv: readonly string[], env: Record<string, stri
   const items = number("items");
   const stepDelayMs = number("step-delay-ms");
 
+  const rawHours = values.get("hours");
+  const hours = rawHours === undefined ? undefined : Number(rawHours);
+  if (hours !== undefined && !(Number.isFinite(hours) && hours > 0)) {
+    throw new Error(`--hours must be a number above zero, got ${rawHours}\n${USAGE}`);
+  }
+
   const planner = values.get("planner") ?? "fixed";
   if (planner !== "fixed" && planner !== "agent") throw new Error(`--planner must be fixed or agent\n${USAGE}`);
   // An empty value counts as missing: .env.example ships OMEGA_MODEL with nothing after the "=".
@@ -57,8 +64,20 @@ export function parseNightArgs(argv: readonly string[], env: Record<string, stri
     ...(items === undefined ? {} : { items }),
     ...(stepDelayMs === undefined ? {} : { stepDelayMs }),
     planner,
+    ...(hours === undefined ? {} : { hours }),
     ...(model === undefined ? {} : { model })
   };
+}
+
+/**
+ * When the shift ends. It starts at the first event in the run log, or at `now` when there is no
+ * log yet, so a restart after a kill keeps the same end.
+ */
+export function shiftEnd(stateDir: string, hours: number, now: Date): Date {
+  const first = readLog(stateDir)[0];
+  const parsed = first === undefined ? Number.NaN : new Date(first.at).getTime();
+  const start = Number.isNaN(parsed) ? now.getTime() : parsed;
+  return new Date(start + hours * 3_600_000);
 }
 
 export function crewFor(args: NightArgs, env: Record<string, string | undefined>): Crew {
@@ -94,6 +113,7 @@ async function main(): Promise<void> {
       stateDir: args.stateDir,
       targetRoot: args.target,
       crew,
+      ...(args.hours === undefined ? {} : { until: shiftEnd(args.stateDir, args.hours, new Date()) }),
       ...(model === undefined ? {} : { planner: (logger) => createPlanner({ model, logger }) })
     });
     console.log(`night run ${result.runId} finished (${result.stoppedBy}): ${JSON.stringify(result.counts)}`);
