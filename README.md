@@ -64,7 +64,7 @@ _To come: SonarQube Cloud project link, the six-hour run log, the morning report
 | **Tirion** (Sonar) | Main build tool. Writes this project's code. At night it makes every code change in the target repository. |
 | **Omega** (Future AGI) | Agent runtime: runs the crew, checkpoints, resumes. |
 | **SonarQube Cloud** | Finds work, judges every change, gates `main`. |
-| **Claude Code** (Anthropic) | Planning, reading the hackathon rules and tool docs, verifying the Omega checkpoint and resume calls in a throwaway spike, writing `AGENTS.md`, `docs/WORKPLAN.md` and this README, and code review. |
+| **Claude Code** (Anthropic) | Planning, reading the hackathon rules and tool docs, `AGENTS.md`, `docs/WORKPLAN.md`, this README, and code review. It also wrote the project bootstrap (`package.json`, `tsconfig.json`, `src/contracts.ts`) and the first version of the engine in `src/engine/`, while Tirion's model sign-in was being set up. |
 
 ## License
 
