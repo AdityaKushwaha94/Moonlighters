@@ -1,5 +1,6 @@
 // The night loop. It scouts once, then works through the board one item at a time. Every state
 // change is on disk before the next step starts, so a killed run carries on where it stopped.
+import { setTimeout as delay } from "node:timers/promises";
 import type { Board, Item, ItemStatus, RunContext } from "../contracts.ts";
 import {
   BoardStore, type Clock, addItems, counts, createBoard, isFinal, loadBoard, setCurrentItem, updateItem
@@ -21,12 +22,15 @@ export interface NightOptions {
   pickNext?: (board: Board) => Item | undefined | Promise<Item | undefined>;
   planner?: (logger: Logger) => NonNullable<NightOptions["pickNext"]>;   // wins over pickNext; called once
   maxItems?: number;              // stop after this many items in this process
+  until?: Date;                   // the end of the shift: with it, an empty queue is waited out, not the end
+  idleMs?: number;                // default 900_000: the wait between two looks at an empty queue
+  sleep?: (ms: number) => Promise<void>;   // default: a real timer; tests pass a fake
 }
 
 export interface NightResult {
   runId: string;
   counts: Record<ItemStatus, number>;
-  stoppedBy: "queue-empty" | "max-items";
+  stoppedBy: "queue-empty" | "max-items" | "shift-ended";
 }
 
 const TERMINAL_EVENTS: Partial<Record<ItemStatus, string>> = {
@@ -55,7 +59,8 @@ function outcomeOf(output: ItemRunOutput): Outcome {
   return { ok: false, ...(step === undefined ? {} : { step }), reason };
 }
 
-async function scout(crew: Crew, targetRoot: string, runId: string, logger: Logger): Promise<Board> {
+/** Runs every scout. One that throws is logged and the others still run. */
+async function runScouts(crew: Crew, targetRoot: string, logger: Logger): Promise<Item[]> {
   const found: Item[] = [];
   for (const each of crew.scouts) {
     try {
@@ -67,7 +72,11 @@ async function scout(crew: Crew, targetRoot: string, runId: string, logger: Logg
     }
   }
   // Report-only items are never changed: they go straight to the morning report.
-  const items = found.map((item): Item => (item.mode === "report" ? { ...item, status: "reported" } : item));
+  return found.map((item): Item => (item.mode === "report" ? { ...item, status: "reported" } : item));
+}
+
+async function scout(crew: Crew, targetRoot: string, runId: string, logger: Logger): Promise<Board> {
+  const items = await runScouts(crew, targetRoot, logger);
   return createBoard({
     runId,
     targetPath: targetRoot,
@@ -75,6 +84,24 @@ async function scout(crew: Crew, targetRoot: string, runId: string, logger: Logg
     importMap: (await crew.importMap?.(targetRoot)) ?? {},
     items
   });
+}
+
+/** After an idle wait: follow the fork, scout again, and add what the board does not know yet. Never throws. */
+async function rescout(store: BoardStore, crew: Crew, targetRoot: string, logger: Logger): Promise<void> {
+  try {
+    try {
+      await crew.baseCommit?.(targetRoot);
+    } catch (error) {
+      logger.log({ kind: "rescout.failed", data: { error: message(error) } });
+    }
+    const found = await runScouts(crew, targetRoot, logger);
+    const known = new Set(store.board.items.map((each) => each.id));
+    const fresh = found.filter((each) => !known.has(each.id));
+    if (fresh.length > 0) store.update((board) => addItems(board, fresh));
+    logger.log({ kind: "rescout.finished", data: { found: found.length, added: fresh.map((each) => each.id) } });
+  } catch (error) {
+    logger.log({ kind: "rescout.failed", data: { error: message(error) } });
+  }
 }
 
 /** The report's "before". A missing one must not stop the night. */
@@ -88,7 +115,7 @@ async function logBaseline(crew: Crew, logger: Logger): Promise<void> {
 }
 
 export async function runNight(options: NightOptions): Promise<NightResult> {
-  const { stateDir, targetRoot, crew, clock = () => new Date(), heartbeatMs = 60_000, pickNext = nextInFixedOrder, maxItems } = options;
+  const { stateDir, targetRoot, crew, clock = () => new Date(), heartbeatMs = 60_000, pickNext = nextInFixedOrder, maxItems, until, idleMs = 900_000, sleep = delay } = options;
 
   const existing = loadBoard(stateDir);
   const runId = existing?.runId ?? options.runId ?? newRunId(clock);
@@ -130,10 +157,26 @@ export async function runNight(options: NightOptions): Promise<NightResult> {
         stoppedBy = "max-items";
         break;
       }
+      if (until !== undefined && clock().getTime() >= until.getTime()) {
+        stoppedBy = "shift-ended";
+        break;
+      }
       const next = await pick(store.board);
-      if (next === undefined) break;
-      await night.work(next.id);
-      processed += 1;
+      if (next !== undefined) {
+        await night.work(next.id);
+        processed += 1;
+        continue;
+      }
+      if (until === undefined) break;
+
+      const wait = Math.max(0, Math.min(idleMs, until.getTime() - clock().getTime()));
+      logger.log({ kind: "queue.idle", data: { until: until.toISOString(), waitSeconds: wait / 1000, counts: counts(store.board) } });
+      await sleep(wait);
+      if (clock().getTime() >= until.getTime()) {
+        stoppedBy = "shift-ended";
+        break;
+      }
+      await rescout(store, crew, targetRoot, logger);
     }
 
     const result: NightResult = { runId, counts: counts(store.board), stoppedBy };

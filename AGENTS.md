@@ -158,6 +158,8 @@ results should come from the board, and the log gives the timeline.
 | `plan.chosen` | | `chosen`, `reason`, `candidates` (the Planner agent's pick) |
 | `plan.fallback` | | `why`, `chosen` (the Planner fell back to the fixed order) |
 | `plan.changed` | yes | `added` (item ids a merge revealed), `because` |
+| `queue.idle` | | `until`, `waitSeconds`, `counts`: the queue is empty and the shift is not over |
+| `rescout.finished` / `rescout.failed` | | `found`, `added` / `error`: the look for new work after an idle wait |
 | `item.started` | yes | `attempts` |
 | `step.started` | yes | `step` |
 | `check.finished` | yes | `check`, `pass`, `detail` |
@@ -290,6 +292,6 @@ Tirion gets no GitHub or SonarQube token. Our own code commits, pushes and merge
 ```
 npm test            node --test with lcov coverage
 npm run lint        static checks
-npm run night       start or resume the night run
+npm run night       start or resume the night run; add -- --crew real --hours 8 for a full shift
 npm run report      write the morning report from the log
 ```

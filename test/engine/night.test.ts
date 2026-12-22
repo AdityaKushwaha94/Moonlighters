@@ -3,7 +3,8 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { isAbsolute, join, resolve } from "node:path";
 import { test } from "node:test";
-import { crewFor, parseNightArgs } from "../../src/engine/night.ts";
+import { createLogger } from "../../src/engine/log.ts";
+import { crewFor, parseNightArgs, shiftEnd } from "../../src/engine/night.ts";
 
 const freshDir = (): string => mkdtempSync(join(tmpdir(), "nj-"));
 
@@ -117,4 +118,29 @@ test("crew real with a complete environment returns a crew named \"real\", witho
 test("crew real with an empty environment throws", () => {
   const args = parseNightArgs(["--crew", "real"], {});
   assert.throws(() => crewFor(args, {}), /OMEGA_MODEL/);
+});
+
+test("--hours takes a number above zero, fractions allowed", () => {
+  assert.equal(parseNightArgs(["--crew", "stub", "--hours", "7.5"], {}).hours, 7.5);
+  assert.equal(parseNightArgs(["--crew", "stub"], {}).hours, undefined);
+});
+
+test("--hours 0, a negative number and a non-number throw", () => {
+  for (const value of ["0", "-1", "x", "Infinity"]) {
+    assert.throws(() => parseNightArgs(["--crew", "stub", "--hours", value], {}), /--hours must be a number above zero[\s\S]*usage:/, value);
+  }
+});
+
+test("shiftEnd on an empty state folder is now plus the hours", () => {
+  const now = new Date("2026-12-22T22:00:00.000Z");
+  assert.equal(shiftEnd(freshDir(), 7.5, now).toISOString(), "2026-12-23T05:30:00.000Z");
+});
+
+test("shiftEnd starts at the first event of the run log, so a restart keeps the same end", () => {
+  const stateDir = freshDir();
+  const first = new Date("2026-12-22T20:00:00.000Z");
+  const logger = createLogger({ stateDir, runId: "run-1", clock: () => first });
+  logger.log({ kind: "process.started" });
+  createLogger({ stateDir, runId: "run-1", clock: () => new Date("2026-12-22T23:00:00.000Z") }).log({ kind: "process.started" });
+  assert.equal(shiftEnd(stateDir, 8, new Date("2026-12-23T01:00:00.000Z")).toISOString(), "2026-12-23T04:00:00.000Z");
 });
