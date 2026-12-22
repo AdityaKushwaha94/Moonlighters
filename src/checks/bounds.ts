@@ -83,7 +83,7 @@ function checkStatus(item: Item, status: string): BoundsVerdict | undefined {
 function checkDeletionOnly(item: Item, hunks: Hunks, limits: BoundsLimits): BoundsVerdict {
   if (hunks.added > 0) return fail("a line was added");
   const lo = item.startLine;
-  const hi = item.chore === "commented-code" ? item.endLine : item.startLine + limits.maxDeletedLines - 1;
+  const hi = item.endLine;
   let nonBlank = 0;
   for (const { n, text } of hunks.removed) {
     const blank = isBlank(text);
