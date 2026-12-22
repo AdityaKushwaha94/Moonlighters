@@ -160,6 +160,7 @@ results should come from the board, and the log gives the timeline.
 | `step.started` | yes | `step` |
 | `check.finished` | yes | `check`, `pass`, `detail` |
 | `step.finished` | yes | `step`, and `commit` for the merge step |
+| `tirion.finished` | yes | `outcome`, `exitCode`, `seconds`: the Remover's Tirion call ended, also when it failed |
 | `item.merged` | yes | `commit` |
 | `item.skipped` | yes | `step`, `reason`: failed before `remove`, nothing was changed |
 | `item.undone` | yes | `step`, `reason`: failed from `remove` onward, the change was undone |
