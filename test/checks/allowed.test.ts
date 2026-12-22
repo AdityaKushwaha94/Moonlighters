@@ -40,5 +40,13 @@ test("passes an ordinary source file", async () => {
 
 test("blocks report items and chores off the fix list", async () => {
   assert.equal((await allowedCheck.run(item("mealie/a.py", { mode: "report" }), ctx)).pass, false);
-  assert.equal((await allowedCheck.run(item("mealie/a.py", { chore: "lint" }), ctx)).pass, false);
+  assert.equal((await allowedCheck.run(item("mealie/a.py", { chore: "typecheck" }), ctx)).pass, false);
+});
+
+test("passes a lint item in an allowed path and blocks one in a blocked path", async () => {
+  const lint = (file: string) => item(file, { chore: "lint", source: { tool: "ruff", rule: "RET505" } });
+  assert.equal((await allowedCheck.run(lint("mealie/services/recipe.py"), ctx)).pass, true);
+  const blockedResult = await allowedCheck.run(lint("mealie/core/security/hasher.py"), ctx);
+  assert.equal(blockedResult.pass, false);
+  assert.ok(blockedResult.detail.endsWith("blocked rule security"), blockedResult.detail);
 });
