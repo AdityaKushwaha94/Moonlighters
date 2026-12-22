@@ -6,6 +6,9 @@ Read `AGENTS.md` (hard rules 4 and 7, "Tirion at night", "The target, learned th
 `test/fix/remover.test.ts`. Imports of our files use the `.ts` extension, types with
 `import type`. No enums, no parameter properties, no new dependencies.
 
+SonarQube rules that already failed a pull request here: never call `.sort()` without a compare
+function; no regular expression in which two neighbouring parts can match the same characters.
+
 ## Behaviour
 
 The Remover is the only step that changes the target, and it does so by handing Tirion one
@@ -15,6 +18,7 @@ instruction. Our code prepares the branch before and runs the formatter after.
 export function instructionFor(item: Item): string;
 
 export interface RemoverDeps {
+  targetRoot: string;             // already checked by safeRoot
   git: Pick<TargetGit, "startBranch">;
   runTirion: (instructionFile: string, workingCopy: string) => Promise<TirionOutcome>;
   exec: Exec;
@@ -29,11 +33,11 @@ export function createRemover(deps: RemoverDeps): Remover;     // Remover is in 
    second time starts clean.
 2. Write `instructionFor(item)` to `<ctx.stateDir>/instructions/<branch with "/" replaced by "_">.md`,
    creating the folder. Use absolute paths (`resolve`). The file is outside the target on purpose.
-3. `outcome = await runTirion(<that file>, resolve(ctx.targetRoot))`. Log
+3. `outcome = await runTirion(<that file>, deps.targetRoot)`. Log
    `{ kind: "tirion.finished", itemId, data: { outcome: outcome.kind, exitCode: outcome.exitCode, seconds: outcome.seconds } }`
    through `ctx.log` (with `at` and `runId: ""`). Any kind other than `completed` throws
    `Tirion <kind>: <detail>`.
-4. Run `formatCommand` through `exec` with `cwd: ctx.targetRoot`. A non-zero exit code or a
+4. Run `formatCommand` through `exec` with `cwd: deps.targetRoot`. Never use `ctx.targetRoot` here. A non-zero exit code or a
    timeout throws `formatter failed: <last 300 characters of output>`.
 
 `instructionFor(item)` returns plain text for Tirion:

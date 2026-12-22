@@ -5,6 +5,9 @@ Read `AGENTS.md` (hard rules 5 and 7, "The six checks"), `src/contracts.ts`,
 Write only `src/fix/merger.ts` and `test/fix/merger.test.ts`. Imports of our files use the `.ts`
 extension, types with `import type`. No enums, no parameter properties, no new dependencies.
 
+SonarQube rules that already failed a pull request here: never call `.sort()` without a compare
+function; no regular expression in which two neighbouring parts can match the same characters.
+
 ## Behaviour
 
 The last step of an item. `merge` lands the pull request in our fork, and only if SonarQube has

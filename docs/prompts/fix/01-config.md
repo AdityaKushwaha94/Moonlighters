@@ -5,6 +5,9 @@ Write only `src/fix/config.ts` and `test/fix/config.test.ts`. Imports of our fil
 extension, types with `import type`. No enums, no parameter properties, no new dependencies.
 `noUncheckedIndexedAccess` is on.
 
+SonarQube rules that already failed a pull request here: never call `.sort()` without a compare
+function; no regular expression in which two neighbouring parts can match the same characters.
+
 ## Behaviour
 
 `loadFixConfig(env)` turns environment variables into one typed object. Nothing else in
@@ -21,6 +24,7 @@ export interface FixConfig {
   knownFailures: string[];
 }
 export function loadFixConfig(env: Record<string, string | undefined>): FixConfig;
+export function safeRoot(path: string, base?: string): string;
 ```
 
 | Field | Variable | Default |
@@ -62,12 +66,19 @@ Rules:
   opened against the upstream.
 - A number that is not a whole number above zero throws, naming the variable.
 - Lists drop empty entries and trim spaces.
+- `safeRoot(path, base = process.cwd())`: `realpathSync` both. Return the resolved path if it
+  equals the resolved base or starts with the resolved base plus `path.sep`. Otherwise throw
+  `<path> is outside <base>`. A path that does not exist throws. SonarQube rule S8707 flags a
+  path from the command line that reaches a process or file call without this check, so the
+  target working copy must sit inside the folder the night is started from (`target-work/`).
 
 ## Tests
 
 A complete environment gives the object above. Each of the three remote forms parses. Two missing
 variables are both named in one error and no value appears in it. The upstream as target throws.
 `JANITOR_TIRION_ENV="A, B,,"` gives `["A", "B"]`. A bad number throws.
+`safeRoot` on temporary folders: the base itself and a folder inside it are returned resolved; a
+sibling folder, a `..` path that leaves the base, and a missing folder each throw.
 
 ## Done when
 

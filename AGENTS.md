@@ -228,6 +228,21 @@ Run Tirion as a worker with `CommandSubagentRunner`, `createShellSubagentProfile
 Useful: `FileTraceSink`, `FileWorkflowRunStore`, `agent`, `runAgent`, `createOmega`, `defineTeam`.
 Defaults to override for a long run: `maxTurns` 8, workflow `maxSupersteps` 64, call `timeoutMs` 300000.
 
+## What SonarQube rejects, learned the hard way (22 Dec)
+
+CI analyses every pull request and reports as the check `SonarCloud Code Analysis`. The gate fails
+on any new bug or vulnerability. Never merge a pull request while that check is red: the gate on
+`main` is a hackathon requirement.
+
+- `array.sort()` with no compare function is a bug (S2871). Write
+  `.sort((a, b) => a.localeCompare(b))`.
+- A path that comes from the command line and reaches a process or file call is a vulnerability
+  (S8707). Resolve it with `realpathSync` and check that it is the start folder or inside it before
+  any use. `safeRoot` in `src/fix/config.ts` does this once it exists.
+- A regular expression in which two neighbouring parts can match the same characters is flagged
+  for backtracking (S8786), for example `(\.*)([\w.]*)`.
+- New code needs 80% test coverage once a pull request adds 20 lines or more.
+
 ## Tirion at night
 
 Call it headless from the Remover, one item per call, inside the target working copy:

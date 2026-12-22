@@ -5,6 +5,9 @@ Write only `src/fix/github.ts` and `test/fix/github.test.ts`. Imports of our fil
 extension, types with `import type`. No enums, no parameter properties, no new dependencies:
 use the built-in `fetch`.
 
+SonarQube rules that already failed a pull request here: never call `.sort()` without a compare
+function; no regular expression in which two neighbouring parts can match the same characters.
+
 ## Behaviour
 
 Our own code opens, checks, merges and closes pull requests in our fork. Every path starts with

@@ -4,6 +4,9 @@ Read `AGENTS.md` (hard rules). Do not read `node_modules`.
 Write only `src/fix/exec.ts` and `test/fix/exec.test.ts`. Imports of our files use the `.ts`
 extension, types with `import type`. No enums, no parameter properties, no new dependencies.
 
+SonarQube rules that already failed a pull request here: never call `.sort()` without a compare
+function; no regular expression in which two neighbouring parts can match the same characters.
+
 ## Behaviour
 
 Every command our fix code runs in the target (git, uv, pytest, Tirion) goes through this file.

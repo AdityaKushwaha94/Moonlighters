@@ -5,6 +5,9 @@ Do not read `node_modules`. Write only `src/checks/bounds.ts` and `test/checks/b
 Imports of our files use the `.ts` extension, types with `import type`. No enums, no parameter
 properties, no new dependencies. `noUncheckedIndexedAccess` is on.
 
+SonarQube rules that already failed a pull request here: never call `.sort()` without a compare
+function; no regular expression in which two neighbouring parts can match the same characters.
+
 ## Behaviour
 
 After Tirion has edited the target, this check reads what actually changed and passes only if the
@@ -15,7 +18,7 @@ export interface BoundsInput { item: Item; status: string; diff: string }
 export interface BoundsLimits { maxDeletedLines: number }
 export function checkBounds(input: BoundsInput, limits: BoundsLimits): { pass: boolean; detail: string };
 
-export interface BoundsDeps { changes(targetRoot: string): Promise<{ status: string; diff: string }>; limits: BoundsLimits }
+export interface BoundsDeps { changes(): Promise<{ status: string; diff: string }>; limits: BoundsLimits }
 export function boundsCheck(deps: BoundsDeps): Check;      // name "in-bounds"
 ```
 
@@ -47,7 +50,7 @@ of `git diff --no-color -U0 HEAD`. `checkBounds` is pure. The first rule that fa
 6. For every other chore: fail if added plus removed lines exceed `maxDeletedLines`.
 7. Otherwise pass. `detail`: `removed <n> lines in <file>:<first>-<last>`.
 
-`boundsCheck(deps).run(item, ctx)` calls `deps.changes(ctx.targetRoot)` and returns a
+`boundsCheck(deps).run(item)` calls `deps.changes()` (already bound to the target) and returns a
 `CheckResult` with `check: "in-bounds"`, the result of `checkBounds`, and `at` as an ISO time.
 
 ## Tests

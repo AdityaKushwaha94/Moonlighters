@@ -5,6 +5,9 @@ Read `AGENTS.md` ("The six checks", hard rules 4, 5 and 7), `src/contracts.ts`, 
 `src/checks/judged.ts` and `test/checks/judged.test.ts`. Imports of our files use the `.ts`
 extension, types with `import type`. No enums, no parameter properties, no new dependencies.
 
+SonarQube rules that already failed a pull request here: never call `.sort()` without a compare
+function; no regular expression in which two neighbouring parts can match the same characters.
+
 ## Behaviour
 
 The change has passed its proof. This check commits it, pushes the item's branch to our fork,

@@ -8,6 +8,9 @@ Read `AGENTS.md`, `src/contracts.ts`, `src/engine/crew.ts`, and every file in `s
 use the `.ts` extension, types with `import type`. No enums, no parameter properties, no new
 dependencies.
 
+SonarQube rules that already failed a pull request here: never call `.sort()` without a compare
+function; no regular expression in which two neighbouring parts can match the same characters.
+
 ## Behaviour
 
 One function builds everything the engine needs from this area, from the environment alone.
@@ -25,8 +28,9 @@ export interface FixOverrides { exec?: Exec; fetch?: typeof fetch; scouts?: Scou
 export function createFixParts(env: Record<string, string | undefined>, targetRoot: string, overrides?: FixOverrides): FixParts;
 ```
 
-- `config = loadFixConfig(env)`.
-- One `TargetGit` for `targetRoot` with `config.target.defaultBranch` and `config.github.token`.
+- `config = loadFixConfig(env)`. `root = safeRoot(targetRoot)`: every part below gets `root`,
+  never the unchecked `targetRoot`.
+- One `TargetGit` for `root` with `config.target.defaultBranch` and `config.github.token`.
 - One `GitHub` for `config.target.owner` and `config.target.repo`; one `Sonar` from `config.sonar`.
 - `remover`: `createRemover` with that git, a `runTirion` bound to `config.tirion` (with
   `source: env`), `exec`, and `config.commands.format`.
@@ -42,12 +46,14 @@ export function createFixParts(env: Record<string, string | undefined>, targetRo
 
 ## Tests
 
-A complete fake environment, a fake `exec` and a fake `fetch`. No network, no real git.
+A complete fake environment, a fake `exec` and a fake `fetch`. No network, no real git. The
+target root is a `mkdtempSync` folder created inside the current folder and removed afterwards.
 
 - `createFixParts` returns all parts, and the three checks carry the names `in-bounds`, `proven`
   and `judged`.
 - An environment without `GITHUB_TOKEN` throws and names the variable.
 - An environment whose remote is the upstream throws.
+- A `targetRoot` outside the current folder throws.
 - `baseCommit` runs a `git fetch` through the fake `exec`, and no recorded command line holds the
   GitHub token.
 
