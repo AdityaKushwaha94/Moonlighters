@@ -78,6 +78,20 @@ test("a targetRoot outside the current folder throws", () => {
   }
 });
 
+test("JANITOR_TARGET_PATH makes a folder outside the current folder the base", () => {
+  const base = mkdtempSync(join(tmpdir(), "fix-index-base-"));
+  const other = mkdtempSync(join(tmpdir(), "fix-index-other-"));
+  try {
+    const env = fullEnv({ JANITOR_TARGET_PATH: base });
+    const parts = createFixParts(env, base, { exec: fakeExec(), fetch: fakeFetch, scouts: [] });
+    assert.equal(parts.config.target.owner, "night-fork");
+    assert.throws(() => createFixParts(env, other, { exec: fakeExec(), fetch: fakeFetch }), /outside/);
+  } finally {
+    rmSync(base, { recursive: true, force: true });
+    rmSync(other, { recursive: true, force: true });
+  }
+});
+
 test("baseCommit fetches through exec, returns the head, and no command line holds the token", async () => {
   const recorded: string[][] = [];
   const parts = createFixParts(fullEnv(), root, { exec: fakeExec(recorded), fetch: fakeFetch, scouts: [] });

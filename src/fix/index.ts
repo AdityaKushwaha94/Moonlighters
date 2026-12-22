@@ -37,7 +37,8 @@ export function createFixParts(
   overrides: FixOverrides = {},
 ): FixParts {
   const config = loadFixConfig(env);
-  const root = safeRoot(targetRoot);
+  const configured = env["JANITOR_TARGET_PATH"]?.trim();
+  const root = safeRoot(targetRoot, configured === undefined || configured === "" ? process.cwd() : configured);
   const exec = overrides.exec ?? defaultExec;
 
   const git = createTargetGit({
