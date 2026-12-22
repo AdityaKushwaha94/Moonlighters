@@ -46,14 +46,28 @@ export function createMerger(deps: MergerDeps): Merger {
       if (found === undefined) throw new Error(`no pull request for ${branch}`);
       const commit = await land(found);
 
+      // Run a local clean-up step, once more if it throws; a second failure is logged and ignored.
+      async function tolerate(step: string, run: () => Promise<unknown>): Promise<void> {
+        try {
+          await run();
+        } catch {
+          try {
+            await run();
+          } catch (error) {
+            log("sync.failed", { step, error: error instanceof Error ? error.message : String(error) });
+          }
+        }
+      }
+
       try {
         await github.deleteBranch(branch);
       } catch (error) {
         // The change has landed: a leftover branch is not a reason to fail the item.
         log("branch.delete.failed", { branch, error: error instanceof Error ? error.message : String(error) });
       }
-      await git.syncDefault();
-      await git.dropBranch(branch);
+      // The change has landed: nothing from here on may fail the step.
+      await tolerate("syncDefault", () => git.syncDefault());
+      await tolerate("dropBranch", () => git.dropBranch(branch));
       log("merge.finished", { number: found.number, commit });
       return { commit };
     },
