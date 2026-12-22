@@ -69,9 +69,9 @@ export function judgedCheck(deps: JudgedDeps): Check {
   const sleep = deps.sleep ?? defaultSleep;
   const now = deps.now ?? Date.now;
 
-  async function pullRequestFor(item: Item, branch: string): Promise<PullRequest> {
+  async function pullRequestFor(item: Item, branch: string, sha: string): Promise<PullRequest> {
     const found = await deps.github.findPullRequest(branch);
-    if (found !== undefined && (found.merged || found.state === "open")) return found;
+    if (found !== undefined && (found.state === "open" || (found.merged && found.headSha === sha))) return found;
     const text = pullRequestText(item);
     return deps.github.openPullRequest({ branch, base: deps.defaultBranch, title: text.title, body: text.body });
   }
@@ -100,7 +100,7 @@ export function judgedCheck(deps: JudgedDeps): Check {
     const sha = await deps.git.commit(item.file, commitMessage(item));
     await deps.git.push(branch);
 
-    const pullRequest = await pullRequestFor(item, branch);
+    const pullRequest = await pullRequestFor(item, branch, sha);
     const number = pullRequest.number;
     if (pullRequest.merged) return { pass: true, detail: `already merged as pull request #${number}` };
     ctx.log({

@@ -178,6 +178,42 @@ test("a merged pull request passes without polling", async () => {
   assert.equal(events.length, 0);
 });
 
+test("a merged pull request with another head is not trusted: a new one is opened and judged", async () => {
+  const merged: PullRequest = { ...OPEN_PR, number: 5, state: "closed", merged: true, headSha: OLD_SHA };
+  const { check, calls, opened, ctx } = setup({ found: merged, opened: { ...OPEN_PR, number: 12 } });
+  const result = await check.run(makeItem(), ctx);
+  assert.equal(opened.length, 1);
+  assert.ok(calls.includes(`checkRun ${SHA} SonarCloud Code Analysis`));
+  assert.equal(result.pass, true, result.detail);
+  assert.equal(result.detail, "quality gate OK, 0 new issues, pull request #12");
+});
+
+test("a merged pull request with the same head passes as already merged", async () => {
+  const merged: PullRequest = { ...OPEN_PR, number: 5, state: "closed", merged: true, headSha: SHA };
+  const { check, calls, opened, ctx } = setup({ found: merged });
+  const result = await check.run(makeItem(), ctx);
+  assert.equal(result.pass, true);
+  assert.equal(result.detail, "already merged as pull request #5");
+  assert.equal(opened.length, 0);
+  assert.ok(!calls.some((c) => c.startsWith("checkRun")));
+});
+
+test("a closed, unmerged pull request with the same head still gets a new one", async () => {
+  const closed: PullRequest = { ...OPEN_PR, number: 4, state: "closed", merged: false, headSha: SHA };
+  const { check, opened, ctx } = setup({ found: closed, opened: { ...OPEN_PR, number: 13 } });
+  const result = await check.run(makeItem(), ctx);
+  assert.equal(opened.length, 1);
+  assert.equal(result.detail, "quality gate OK, 0 new issues, pull request #13");
+});
+
+test("an open pull request is reused whatever its head", async () => {
+  const open: PullRequest = { ...OPEN_PR, number: 8, headSha: OLD_SHA };
+  const { check, opened, ctx } = setup({ found: open });
+  const result = await check.run(makeItem(), ctx);
+  assert.equal(opened.length, 0);
+  assert.equal(result.detail, "quality gate OK, 0 new issues, pull request #8");
+});
+
 test("a check run that never completes fails after the timeout with no verdict", async () => {
   const inProgress: CheckRun = { status: "queued", conclusion: null };
   const { check, sleeps, ctx } = setup({ runs: [inProgress], timeoutMs: 60000 });
