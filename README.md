@@ -55,7 +55,15 @@ Requires Node.js 22.18 or later.
 
 ## Evidence
 
-_To come: SonarQube Cloud project link, the six-hour run log, the morning report, the demo video._
+[![Quality gate](https://sonarcloud.io/api/project_badges/measure?project=AdityaKushwaha94_Moonlighters&metric=alert_status)](https://sonarcloud.io/summary/overall?id=AdityaKushwaha94_Moonlighters)
+
+- This repository on SonarQube Cloud: <https://sonarcloud.io/project/overview?id=AdityaKushwaha94_Moonlighters>.
+  Every push to `main` and every pull request is analysed with its test coverage
+  (`.github/workflows/ci.yml`).
+- The target, our fork of mealie, on SonarQube Cloud: <https://sonarcloud.io/project/overview?id=AdityaKushwaha94_mealie>.
+  Every change the night crew makes is a pull request there, and its quality gate decides.
+
+_To come: the six-hour run log, the morning report, the demo video._
 
 ## AI tools used
 
@@ -64,7 +72,7 @@ _To come: SonarQube Cloud project link, the six-hour run log, the morning report
 | **Tirion** (Sonar) | The build tool for this project, and at night the tool that makes every code change in the target repository. So far it has written the engine's test suite in `test/engine/`, including the pull-the-plug test. Session records are in `docs/tirion-sessions/`. |
 | **Omega** (Future AGI) | Agent runtime: runs the crew, checkpoints, resumes. |
 | **SonarQube Cloud** | Finds work, judges every change, gates `main`. |
-| **Claude Code** (Anthropic) | Planning, reading the hackathon rules and tool docs, `AGENTS.md`, `docs/WORKPLAN.md`, this README, the task prompts given to Tirion, and code review. It also wrote the project bootstrap (`package.json`, `tsconfig.json`, `src/contracts.ts`) and the engine source in `src/engine/`. |
+| **Claude Code** (Anthropic) | Planning, reading the hackathon rules and tool docs, `AGENTS.md`, `docs/WORKPLAN.md`, this README, the task prompts given to Tirion, and code review. It also wrote the project bootstrap (`package.json`, `tsconfig.json`, `src/contracts.ts`) and the engine source in `src/engine/`, and the CI workflow and SonarQube configuration. |
 
 ## License
 
