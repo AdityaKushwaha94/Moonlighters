@@ -133,13 +133,40 @@ test("a commented-code block larger than the limit fails", () => {
   assert.match(v.detail, /limit/);
 });
 
-test("unused-code allows maxDeletedLines from its start line", () => {
-  const item = makeItem({ chore: "unused-code", startLine: 30, endLine: 30 });
-  const body = ["def f():", "    a = 1", "    b = 2", "    return a + b"];
-  assert.equal(run(removal(FILE, [{ from: 30, lines: body }]), STATUS, item).pass, true);
-  const seven = ["def f():", "    a = 1", "    b = 2", "    c = 3", "    d = 4", "    e = 5", "    return a"];
-  assert.equal(run(removal(FILE, [{ from: 30, lines: seven }]), STATUS, item).pass, false);
+const UNUSED_BODY = ["def f():", "    a = 1", "    b = 2", "    return a + b"];
+
+test("unused-code allows exactly the item's real range", () => {
+  const item = makeItem({ chore: "unused-code", startLine: 30, endLine: 33 });
+  assert.equal(run(removal(FILE, [{ from: 30, lines: UNUSED_BODY }]), STATUS, item).pass, true);
+});
+
+test("unused-code removing past its end line fails and names the line", () => {
+  const item = makeItem({ chore: "unused-code", startLine: 30, endLine: 33 });
+  const seven = [...UNUSED_BODY, "x = 1", "y = 2", "z = 3"];
+  const v = run(removal(FILE, [{ from: 30, lines: seven }]), STATUS, item);
+  assert.equal(v.pass, false);
+  assert.match(v.detail, /line 34 /);
+});
+
+test("unused-code removing only lines elsewhere fails", () => {
+  const item = makeItem({ chore: "unused-code", startLine: 30, endLine: 33 });
   assert.equal(run(removal(FILE, [{ from: 40, lines: ["x = 1"] }]), STATUS, item).pass, false);
+});
+
+test("unused-code with endLine equal to startLine allows one line plus blank margin", () => {
+  const item = makeItem({ chore: "unused-code", startLine: 30, endLine: 30 });
+  assert.equal(run(removal(FILE, [{ from: 30, lines: ["x = 1"] }]), STATUS, item).pass, true);
+  assert.equal(run(removal(FILE, [{ from: 30, lines: ["x = 1", "", ""] }]), STATUS, item).pass, true);
+  assert.equal(run(removal(FILE, [{ from: 29, lines: ["", "x = 1"] }]), STATUS, item).pass, true);
+  assert.equal(run(removal(FILE, [{ from: 30, lines: ["x = 1", "y = 2"] }]), STATUS, item).pass, false);
+});
+
+test("unused-code removing more than maxDeletedLines fails", () => {
+  const item = makeItem({ chore: "unused-code", startLine: 30, endLine: 37 });
+  const eight = ["def f():", "    a = 1", "    b = 2", "    c = 3", "    d = 4", "    e = 5", "    f = 6", "    return a"];
+  const v = run(removal(FILE, [{ from: 30, lines: eight }]), STATUS, item);
+  assert.equal(v.pass, false);
+  assert.match(v.detail, /limit/);
 });
 
 test("unused-code does not require comments and rejects additions", () => {
