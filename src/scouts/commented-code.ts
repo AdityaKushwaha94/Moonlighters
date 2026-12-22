@@ -1,4 +1,4 @@
-import { realpath } from "node:fs/promises";
+import { readFile, realpath } from "node:fs/promises";
 import { relative, resolve } from "node:path";
 import type { Item, Scout } from "../contracts.ts";
 import { config } from "./config.ts";
@@ -42,11 +42,42 @@ export function parseRuffEra001(json: string, targetRoot: string): Item[] {
   return items;
 }
 
+/** Drops every item with a marker comment on any of its lines: no test catches that deletion. */
+export function dropMarkers(
+  items: Item[],
+  lineText: (file: string, line: number) => string,
+  markers: string[]
+): Item[] {
+  const patterns = markers.map((source) => new RegExp(source));
+  return items.filter((item) => {
+    for (let line = item.startLine; line <= item.endLine; line++) {
+      const text = lineText(item.file, line);
+      if (patterns.some((pattern) => pattern.test(text))) return false;
+    }
+    return true;
+  });
+}
+
+/** A file that is gone has no lines. Any other read error fails the scout. */
+async function readLines(path: string): Promise<string[]> {
+  try {
+    return (await readFile(path, "utf8")).split(/\r?\n/);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return [];
+    throw error;
+  }
+}
+
 export const commentedCodeScout: Scout = {
   chore: "commented-code",
   async find(targetRoot) {
     // ruff reports resolved paths, so symlinks in targetRoot must be resolved too.
     const root = await realpath(targetRoot);
-    return parseRuffEra001(await exec(config.commentedCode.command, root, [0, 1]), root);
+    const items = parseRuffEra001(await exec(config.commentedCode.command, root, [0, 1]), root);
+    const lines = new Map<string, string[]>();
+    for (const file of new Set(items.map((item) => item.file))) {
+      lines.set(file, await readLines(resolve(root, file)));
+    }
+    return dropMarkers(items, (file, line) => lines.get(file)?.[line - 1] ?? "", config.commentedCode.markers);
   }
 };
