@@ -1,0 +1,18 @@
+{
+  "runId": "run-20261222T140303609Z",
+  "firstEventAt": "2026-12-22T14:03:03.610Z",
+  "lastEventAt": "2026-12-22T14:21:51.522Z",
+  "heartbeats": 20,
+  "longestGapSeconds": 58.163,
+  "processStarted": 3,
+  "processResumed": 2,
+  "damagedLines": 0,
+  "counts": {
+    "queued": 216,
+    "in_progress": 0,
+    "merged": 1,
+    "undone": 0,
+    "skipped": 151,
+    "reported": 299
+  }
+}
