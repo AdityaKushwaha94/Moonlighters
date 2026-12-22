@@ -81,10 +81,16 @@ async function errorMessage(response: Response): Promise<string> {
   return text === "" ? response.statusText : text;
 }
 
+function withoutTrailingSlashes(url: string): string {
+  let end = url.length;
+  while (end > 0 && url[end - 1] === "/") end -= 1;
+  return url.slice(0, end);
+}
+
 /** GitHub calls for our fork only: every path starts with `/repos/<owner>/<repo>`. */
 export function createGitHub(options: GitHubOptions): GitHub {
   const { owner, repo, token } = options;
-  const apiUrl = (options.apiUrl ?? DEFAULT_API_URL).replace(/\/+$/, "");
+  const apiUrl = withoutTrailingSlashes(options.apiUrl ?? DEFAULT_API_URL);
   const doFetch = options.fetch ?? fetch;
   const base = `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`;
 
