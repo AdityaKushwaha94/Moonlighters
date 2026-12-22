@@ -1,3 +1,22 @@
+// Prints the line range of every function and class in the files given as arguments.
+// An unreadable or unparsable file is left out, so its items are dropped.
+const RANGES_SCRIPT = `
+import ast, json, sys
+out = {}
+for path in sys.argv[1:]:
+    try:
+        with open(path, "rb") as source:
+            tree = ast.parse(source.read())
+    except (OSError, SyntaxError, ValueError, RecursionError):
+        continue
+    out[path] = [
+        {"name": n.name, "first": min([n.lineno] + [d.lineno for d in n.decorator_list]), "def": n.lineno, "end": n.end_lineno}
+        for n in ast.walk(tree)
+        if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))
+    ]
+print(json.dumps(out))
+`;
+
 // What the scouts run in the target. Edit these values to point at another repository.
 // "{source}" in a command is replaced with sourceDir.
 export const config = {
@@ -18,7 +37,9 @@ export const config = {
     ]
   },
   unusedCode: {
-    command: ["uvx", "vulture@2.16", "{source}", "tests", "--min-confidence", "60"]
+    command: ["uvx", "vulture@2.16", "{source}", "tests", "--min-confidence", "60"],
+    // The flagged files are appended.
+    rangesCommand: ["uv", "run", "python", "-c", RANGES_SCRIPT]
   },
   // fixRules: the rule keys the crew may fix overnight. While empty, findings are only reported.
   sonar: { host: "https://sonarcloud.io", pageSize: 500, fixRules: [] as string[] },
