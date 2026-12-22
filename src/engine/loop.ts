@@ -19,6 +19,7 @@ export interface NightOptions {
   clock?: Clock;
   heartbeatMs?: number;           // default 60_000
   pickNext?: (board: Board) => Item | undefined | Promise<Item | undefined>;
+  planner?: (logger: Logger) => NonNullable<NightOptions["pickNext"]>;   // wins over pickNext; called once
   maxItems?: number;              // stop after this many items in this process
 }
 
@@ -107,6 +108,8 @@ export async function runNight(options: NightOptions): Promise<NightResult> {
     const runner = createItemRunner({ store, crew, ctx, logger, clock });
     const night = new Night(store, crew, ctx, logger, runner, clock);
 
+    const pick = options.planner?.(logger) ?? pickNext;
+
     await night.resumeCurrent();
 
     let processed = 0;
@@ -116,7 +119,7 @@ export async function runNight(options: NightOptions): Promise<NightResult> {
         stoppedBy = "max-items";
         break;
       }
-      const next = await pickNext(store.board);
+      const next = await pick(store.board);
       if (next === undefined) break;
       await night.work(next.id);
       processed += 1;
