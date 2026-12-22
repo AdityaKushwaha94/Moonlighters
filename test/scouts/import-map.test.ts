@@ -67,6 +67,13 @@ test("third-party, commented and self imports are skipped; unimported files map 
   assert.deepEqual(map, { "lonely.py": [], "other.py": [] });
 });
 
+test("a long line of dots with no import does not backtrack", () => {
+  const started = performance.now();
+
+  assert.deepEqual(importersOf("a.py", "main.py", `from ${".".repeat(20_000)}\n`), []);
+  assert.ok(performance.now() - started < 1000);
+});
+
 test("importMap reads only the tracked Python files of a repository", async (t) => {
   const repo = mkdtempSync(join(tmpdir(), "import-map-"));
   t.after(() => rmSync(repo, { recursive: true, force: true }));

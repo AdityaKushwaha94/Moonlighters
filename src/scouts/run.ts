@@ -1,9 +1,21 @@
-// node src/scouts/run.ts <target>: prints a Board with the items of every scout.
+// node src/scouts/run.ts [<target>]: prints a Board with the items of every scout.
+// The target must be JANITOR_TARGET_PATH or a folder inside it.
 import { realpathSync } from "node:fs";
-import { resolve } from "node:path";
+import { resolve, sep } from "node:path";
 import type { Board, Scout } from "../contracts.ts";
 import { exec } from "./exec.ts";
 import { importMap, scouts } from "./index.ts";
+
+/** The canonical target folder. Throws unless it is `allowed` or inside it. */
+export function safeTarget(arg: string | undefined, allowed = process.env.JANITOR_TARGET_PATH): string {
+  if (!allowed) throw new Error("JANITOR_TARGET_PATH is not set");
+  const base = realpathSync(allowed);
+  const resolved = realpathSync(arg ?? allowed);
+  if (resolved !== base && !resolved.startsWith(base + sep)) {
+    throw new Error(`target '${arg}' is outside JANITOR_TARGET_PATH`);
+  }
+  return resolved;
+}
 
 export async function buildBoard(targetRoot: string, scoutList: Scout[] = scouts): Promise<Board> {
   const path = resolve(targetRoot);
@@ -28,9 +40,12 @@ export async function buildBoard(targetRoot: string, scoutList: Scout[] = scouts
 }
 
 if (process.argv[1] && realpathSync(process.argv[1]) === import.meta.filename) {
-  const target = process.argv[2];
-  if (!target) {
-    console.error("usage: node src/scouts/run.ts <target>");
+  let target: string;
+  try {
+    target = safeTarget(process.argv[2]);
+  } catch (error) {
+    console.error((error as Error).message);
+    console.error("usage: JANITOR_TARGET_PATH=<target> node src/scouts/run.ts [<target>]");
     process.exit(2);
   }
   console.log(JSON.stringify(await buildBoard(target), null, 2));
