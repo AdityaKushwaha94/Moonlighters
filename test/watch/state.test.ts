@@ -62,12 +62,23 @@ test("an empty folder and a missing folder are waiting, with nothing filled in",
       secondsSinceLastEvent: null,
       status: "waiting",
       longestGapSeconds: 0,
+      streak: { currentSeconds: 0, bestSeconds: 0, goalSeconds: 21600 },
       damagedLines: 0,
       processes: { started: 0, resumed: 0, crew: null, pid: null },
       counts: NO_COUNTS,
       total: 0,
       savedBySkeptic: 0,
       byChore: {},
+      map: [],
+      crew: [
+        { name: "Scout", role: "finds work", state: "idle", line: null },
+        { name: "Planner", role: "chooses", state: "idle", line: null },
+        { name: "Skeptic", role: "doubts", state: "idle", line: null },
+        { name: "Tirion", role: "makes the change", state: "idle", line: null },
+        { name: "Checker", role: "proves it", state: "idle", line: null },
+        { name: "SonarQube", role: "judges", state: "idle", line: null },
+        { name: "Merger", role: "merges or undoes", state: "idle", line: null }
+      ],
       current: null,
       steps: STEP_ORDER.map((step) => ({ step, state: "waiting", detail: null })),
       planner: { chosen: 0, fallback: 0, lastReason: null },
@@ -184,7 +195,8 @@ test("an item in flight: the current item and its done, running and waiting step
     symbol: "old_helper",
     attempts: 1,
     step: "remove",
-    stepStartedAt: at(6).toISOString()
+    stepStartedAt: at(6).toISOString(),
+    stepSeconds: 1
   });
   assert.deepEqual(
     stepStates(removing),
@@ -252,6 +264,132 @@ test("throughput, the time left and the longest gap come from the log's own time
   assert.deepEqual(state.throughput, { finished: 2, perHour: 4, etaMinutes: 45 });
   assert.equal(state.savedBySkeptic, 1);
   assert.equal(state.longestGapSeconds, 900);
+});
+
+const activeWorkers = (state: WatchState): string[] =>
+  state.crew.filter((worker) => worker.state === "active").map((worker) => worker.name);
+const lineOf = (state: WatchState, name: string): string | null | undefined =>
+  state.crew.find((worker) => worker.name === name)?.line;
+
+test("a log with no long gap is one streak, and a gap of exactly 150 seconds does not break it", () => {
+  const stateDir = freshStateDir();
+  for (const seconds of [0, 60, 210, 270]) logAt(stateDir, seconds, { kind: "heartbeat" });
+
+  assert.deepEqual(buildWatchState(stateDir, at(900)).streak, { currentSeconds: 270, bestSeconds: 270, goalSeconds: 21600 });
+});
+
+test("a gap over 150 seconds starts a new streak and keeps the best one", () => {
+  const stateDir = freshStateDir();
+  for (const seconds of [0, 100, 200, 351]) logAt(stateDir, seconds, { kind: "heartbeat" });
+  assert.deepEqual(buildWatchState(stateDir, at(351)).streak, { currentSeconds: 0, bestSeconds: 200, goalSeconds: 21600 });
+
+  logAt(stateDir, 400, { kind: "heartbeat" });
+  assert.deepEqual(buildWatchState(stateDir, at(400)).streak, { currentSeconds: 49, bestSeconds: 200, goalSeconds: 21600 });
+
+  logAt(stateDir, 540, { kind: "heartbeat" });
+  logAt(stateDir, 600, { kind: "heartbeat" });
+  assert.deepEqual(buildWatchState(stateDir, at(600)).streak, { currentSeconds: 249, bestSeconds: 249, goalSeconds: 21600 });
+});
+
+test("the map has one entry per item, in board order, with every state", () => {
+  const stateDir = freshStateDir();
+  const statuses = ["queued", "in_progress", "merged", "skipped", "skipped", "undone", "reported"] as const;
+  const items = statuses.map((status, index) => stubItem(index + 1, { status }));
+  items[0]!.file = "f".repeat(300);
+  saveBoard(stateDir, createBoard({ runId: RUN_ID, targetPath: "t", baseCommit: "c", items }));
+  logAt(stateDir, 0, { kind: "item.skipped", itemId: stubItemId(4), data: { step: "doubted", reason: "r" } });
+  logAt(stateDir, 1, { kind: "item.skipped", itemId: stubItemId(5), data: { step: "allowed", reason: "r" } });
+
+  const { map } = buildWatchState(stateDir, at(1));
+
+  assert.deepEqual(map.map((entry) => entry.state), ["queued", "running", "merged", "saved", "skipped", "undone", "reported"]);
+  assert.deepEqual(map.map((entry) => entry.id), items.map((item) => item.id));
+  assert.equal(map[0]!.file, "f".repeat(120));
+  assert.deepEqual(map[1], { id: stubItemId(2), file: "stub/file-2.py", chore: "commented-code", state: "running" });
+});
+
+test("the active worker is the one whose step is running, and nobody once the step has a result", () => {
+  const stateDir = freshStateDir();
+  const itemId = boardInFlight(stateDir);
+  const owners: [StepId, string][] = [
+    ["found", "Checker"], ["allowed", "Checker"], ["doubted", "Skeptic"], ["remove", "Tirion"],
+    ["in-bounds", "Checker"], ["proven", "Checker"], ["judged", "SonarQube"], ["merge", "Merger"]
+  ];
+  logAt(stateDir, 0, { kind: "item.started", itemId });
+  for (const [index, [step, owner]] of owners.entries()) {
+    logAt(stateDir, index * 10, { kind: "step.started", itemId, data: { step } });
+    const running = buildWatchState(stateDir, at(index * 10 + 4));
+    assert.deepEqual(activeWorkers(running), [owner], step);
+    assert.equal(running.current!.stepSeconds, 4);
+
+    logAt(stateDir, index * 10 + 5, { kind: "step.finished", itemId, data: { step } });
+    const done = buildWatchState(stateDir, at(index * 10 + 6));
+    assert.deepEqual(activeWorkers(done), [], step);
+    assert.equal(done.current!.stepSeconds, null);
+  }
+});
+
+test("the Scout is active until there is a board, the Planner between items, and nobody after the run", () => {
+  const stateDir = freshStateDir();
+  logAt(stateDir, 0, { kind: "process.started", data: { resumed: false } });
+  assert.deepEqual(activeWorkers(buildWatchState(stateDir, at(0))), ["Scout"]);
+
+  const board = (...statuses: Item["status"][]) => {
+    const items = statuses.map((status, index) => stubItem(index + 1, { status }));
+    saveBoard(stateDir, createBoard({ runId: RUN_ID, targetPath: "t", baseCommit: "c", items }));
+  };
+  board("merged", "queued");
+  logAt(stateDir, 1, { kind: "board.created" });
+  assert.deepEqual(activeWorkers(buildWatchState(stateDir, at(1))), ["Planner"]);
+
+  logAt(stateDir, 2, { kind: "item.started", itemId: stubItemId(1) });
+  assert.deepEqual(activeWorkers(buildWatchState(stateDir, at(2))), []);
+  for (const [index, kind] of ["item.merged", "item.skipped", "item.undone"].entries()) {
+    logAt(stateDir, 3 + index, { kind, itemId: stubItemId(1) });
+    assert.deepEqual(activeWorkers(buildWatchState(stateDir, at(3 + index))), ["Planner"], kind);
+  }
+
+  logAt(stateDir, 6, { kind: "process.stopped", data: { signal: "SIGTERM" } });
+  assert.deepEqual(activeWorkers(buildWatchState(stateDir, at(6))), []);
+  logAt(stateDir, 7, { kind: "process.started", data: { resumed: true } });
+  assert.deepEqual(activeWorkers(buildWatchState(stateDir, at(7))), ["Planner"], "a resumed run does not scout again");
+
+  board("merged", "merged");
+  assert.deepEqual(activeWorkers(buildWatchState(stateDir, at(7))), [], "nothing left to choose");
+  logAt(stateDir, 8, { kind: "run.finished" });
+  board("merged", "queued");
+  assert.deepEqual(activeWorkers(buildWatchState(stateDir, at(8))), []);
+});
+
+test("each worker's line is its most recent result in plain words, on one line of at most 160 characters", () => {
+  const itemId = stubItemId(1);
+  const check = (name: string, pass: boolean, detail?: string): LogInput =>
+    ({ kind: "check.finished", itemId, data: { check: name, pass, detail } });
+  const cases: [LogInput, string, string][] = [
+    [{ kind: "scout.finished", data: { chore: "lint", found: 3 } }, "Scout", "found 3 lint"],
+    [{ kind: "scout.failed", data: { chore: "lint", error: "no ruff" } }, "Scout", "lint scout failed: no ruff"],
+    [{ kind: "plan.changed", itemId, data: { added: ["a", "b"] } }, "Scout", "found 2 more after a merge"],
+    [{ kind: "plan.chosen", data: { chosen: "a", reason: "safest\nfirst" } }, "Planner", "safest first"],
+    [{ kind: "plan.chosen", data: { chosen: "a" } }, "Planner", "chose a"],
+    [{ kind: "plan.fallback", data: { chosen: "a", why: "timed out" } }, "Planner", "used the fixed order: timed out"],
+    [check("doubted", true, "dead code"), "Skeptic", "safe: dead code"],
+    [check("doubted", false, "x".repeat(500)), "Skeptic", `blocked: ${"x".repeat(151)}`],
+    [{ kind: "step.finished", itemId, data: { step: "remove" } }, "Tirion", "change made"],
+    [{ kind: "tirion.finished", itemId, data: { outcome: "completed", exitCode: 0, seconds: 11.4 } }, "Tirion", "completed in 11 s"],
+    [{ kind: "step.finished", itemId, data: { step: "remove" } }, "Tirion", "completed in 11 s"],
+    [check("proven", true, "3974 tests"), "Checker", "proven passed: 3974 tests"],
+    [check("in-bounds", false), "Checker", "in-bounds failed"],
+    [check("judged", true, "quality gate OK"), "SonarQube", "passed: quality gate OK"],
+    [{ kind: "item.merged", itemId, data: { commit: "0123456789abcdef" } }, "Merger", "merged as 0123456789ab"],
+    [{ kind: "item.merged", itemId }, "Merger", "merged"],
+    [{ kind: "item.undone", itemId, data: { reason: "tests failed" } }, "Merger", "undid the change: tests failed"],
+    [check("no-such-check", true), "Checker", "in-bounds failed"]
+  ];
+  const stateDir = freshStateDir();
+  for (const [index, [event, name, line]] of cases.entries()) {
+    logAt(stateDir, index, event);
+    assert.equal(lineOf(buildWatchState(stateDir, at(index)), name), line);
+  }
 });
 
 test("damaged lines are counted and the rest of the log still parses", () => {

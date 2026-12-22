@@ -94,6 +94,20 @@ test("/api/state follows a run that starts after the server, to its final counts
   assert.equal(state.runId, runId);
   assert.deepEqual(state.counts, { queued: 0, in_progress: 0, merged: 2, undone: 1, skipped: 1, reported: 2 });
   assert.equal(state.savedBySkeptic, 1);
+  assert.equal(state.streak.goalSeconds, 21600);
+  assert.deepEqual(state.map.map((entry) => entry.state), ["saved", "undone", "merged", "merged", "reported", "reported"]);
+  assert.deepEqual(state.crew.map((worker) => worker.name), ["Scout", "Planner", "Skeptic", "Tirion", "Checker", "SonarQube", "Merger"]);
+});
+
+test("the page has a card for every worker of the crew, and an element for every id its script uses", async (t) => {
+  const url = await serve(t, freshDir());
+  const page = await (await fetch(`${url}/`)).text();
+  const { crew } = (await (await fetch(`${url}/api/state`)).json()) as WatchState;
+
+  assert.deepEqual([...page.matchAll(/data-worker="(\w+)"/g)].map((match) => match[1]), crew.map((worker) => worker.name));
+  const used = [...SCRIPT.matchAll(/(?:byId|put|renderList)\("([\w-]+)"/g)].map((match) => match[1]);
+  assert.ok(used.length > 10);
+  for (const id of used) assert.ok(page.includes(`id="${id}"`), id);
 });
 
 test("a state that cannot be built is a 500 with the message, and the server keeps answering", async (t) => {
