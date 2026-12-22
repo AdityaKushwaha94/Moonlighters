@@ -177,6 +177,22 @@ await runner.resume(workflow, { input: checkpoint.state.input }, { checkpoint })
 ```
 
 Checkpoint fields: `phase`, `superstep`, `completedNodeIds`, `nextNodeIds`, `state`, `graphFingerprint`.
+
+More facts verified by running them on 1.9.0:
+
+- The runner also takes `onCheckpoint: (checkpoint, { workflowRunId }) => void` with
+  `durability: "sync"` (the default), which waits for the save at every superstep. Prefer it to
+  filtering `onEvent`. `maxSupersteps` is a runner option.
+- A tool that throws does not reject `run()`. The run resolves with `status: "failed"`, the failed
+  step carries `status: "failed"` and `error` (the message), `output` is `{ error }`, and later
+  steps do not run. Run statuses: `succeeded`, `failed`, `refused`, `waiting`.
+- Each entry of `run.steps` has `nodeId`, `kind`, `status`, `superstep`, `startedAt`, `endedAt`,
+  `input`, `output`. An agent step's text is `step.output.content`.
+- Keyless tests: `import { scriptedModel } from "@future-agi/omega-core/testing"`, then
+  `scriptedModel({ id, turns: [() => ({ content: "..." })] })`, register it with
+  `new ProviderRegistry().register(model)` and set the agent's `model` to `model.id`.
+- Running with no tool journal prints the warning `OMEGA_WORKFLOW_TOOL_JOURNAL_ABSENT`. It is
+  expected: our steps are idempotent instead (hard rule 7).
 Run Tirion as a worker with `CommandSubagentRunner`, `createShellSubagentProfile` and
 `new LocalSandbox({ mode: "local", root, inheritEnv: false })` so it inherits no tokens.
 Useful: `FileTraceSink`, `FileWorkflowRunStore`, `agent`, `runAgent`, `createOmega`, `defineTeam`.
