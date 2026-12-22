@@ -2,8 +2,9 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { exec } from "./exec.ts";
 
-const FROM = /^[ \t]*from[ \t]+(\.*)([\w.]*)[ \t]+import\b[ \t]*(\([^)]*\)|[^\n;]+)/gm;
-const IMPORT = /^[ \t]*import[ \t]+([^\n;]+)/gm;
+// The lookahead stops the two space runs from sharing a long blank line between them.
+const FROM = /^[ \t]*from[ \t]+(?=[.A-Za-z_])(\.*)((?:[A-Za-z_]\w*)(?:\.[A-Za-z_]\w*)*)?[ \t]+import\b[ \t]*(\([^)]*\)|[^\s;(][^\n;]*)/gm;
+const IMPORT = /^[ \t]*import[ \t]+([^\s;][^\n;]*)/gm;
 
 /** "(x, y as z)" -> ["x", "y"] */
 const names = (list: string): string[] =>
@@ -46,7 +47,7 @@ export function buildImportMap(sources: Record<string, string>): Record<string, 
     }
   }
 
-  return Object.fromEntries([...importers].map(([file, set]) => [file, [...set].sort()]));
+  return Object.fromEntries([...importers].map(([file, set]) => [file, [...set].sort((a, b) => a.localeCompare(b))]));
 }
 
 /** The import map of the target's tracked Python files. */
