@@ -67,6 +67,30 @@ test("a non-numeric --items throws", () => {
   assert.throws(() => parseNightArgs(["--crew", "stub", "--items", "2.5"], {}), /--items must be a whole number/);
 });
 
+test("--planner defaults to fixed and ignores OMEGA_MODEL", () => {
+  for (const argv of [["--crew", "stub"], ["--crew", "stub", "--planner", "fixed"]]) {
+    const args = parseNightArgs(argv, { OMEGA_MODEL: "test:model" });
+    assert.equal(args.planner, "fixed");
+    assert.equal(args.model, undefined);
+  }
+});
+
+test("--planner agent takes the model from OMEGA_MODEL", () => {
+  const args = parseNightArgs(["--crew", "stub", "--planner", "agent"], { OMEGA_MODEL: "test:model" });
+  assert.equal(args.planner, "agent");
+  assert.equal(args.model, "test:model");
+});
+
+test("--planner agent without OMEGA_MODEL throws and names the variable", () => {
+  for (const env of [{}, { OMEGA_MODEL: "" }, { OMEGA_MODEL: "  " }]) {
+    assert.throws(() => parseNightArgs(["--crew", "stub", "--planner", "agent"], env), /OMEGA_MODEL/);
+  }
+});
+
+test("--planner with another value throws", () => {
+  assert.throws(() => parseNightArgs(["--crew", "stub", "--planner", "other"], {}), /--planner must be fixed or agent/);
+});
+
 test("crew stub returns a crew named \"stub\" and respects items", async () => {
   const args = parseNightArgs(["--crew", "stub", "--items", "3"], {});
   const crew = crewFor(args);

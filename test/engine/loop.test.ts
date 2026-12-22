@@ -209,6 +209,28 @@ test("a rescan queues a newly revealed item, which is then merged itself", async
   assert.deepEqual(planChanged[0]?.data?.added, [revealed.id]);
 });
 
+test("a planner is created once and its picks decide the order of the merges", async () => {
+  const stateDir = freshStateDir();
+  let created = 0;
+
+  await runNight({
+    stateDir,
+    targetRoot: stateDir,
+    crew: createStubCrew({ items: 3, reportItems: 0 }),
+    heartbeatMs: 60000,
+    planner: () => {
+      created += 1;
+      return (board) => board.items.filter((item) => item.status === "queued").at(-1);
+    }
+  });
+
+  assert.equal(created, 1);
+  assert.deepEqual(
+    eventsOfKind(readLog(stateDir), "item.merged").map((event) => event.itemId),
+    [stubItemId(3), stubItemId(2), stubItemId(1)]
+  );
+});
+
 test("maxItems stops the run, and a second run on the same state directory finishes the rest", async () => {
   const stateDir = freshStateDir();
   const effectsFile = join(stateDir, "effects.jsonl");

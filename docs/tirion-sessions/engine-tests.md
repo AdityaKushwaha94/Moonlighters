@@ -3,6 +3,9 @@
 Tue 22 Dec 2026, 13:49 to 13:57 IST. Headless runs: `tirion --prompt <task> --mode build --format result-json --no-subagents`.
 Tirion wrote every file under `test/engine/`, including the pull-the-plug test. The session data
 is kept in Tirion's local store on the machine that ran it; the ids below identify each run.
+The full export of each session (prompt, every step, every tool output) is next to this file as
+`engine-test-<task>.html`, made with `tirion sessions export <id> --html`. The only edit to the
+exports: the local home directory in file paths is shortened to `~/`.
 
 | Task | Files written | Session | Model | Time | Tool calls | Tirion's own outcome |
 |---|---|---|---|---|---|---|
