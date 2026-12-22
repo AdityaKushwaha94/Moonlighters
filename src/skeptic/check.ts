@@ -3,6 +3,7 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { Check, CheckResult, Item, RunContext } from "../contracts.ts";
+import { config } from "../scouts/config.ts";
 import { askSkeptic, type SkepticOptions } from "./agent.ts";
 import { blockReason, type TextHit } from "./rules.ts";
 
@@ -23,6 +24,14 @@ const result = (pass: boolean, detail: string): CheckResult => ({
 });
 
 async function judge(item: Item, ctx: RunContext, options: SkepticCheckOptions): Promise<CheckResult> {
+  if (item.chore === "lint") {
+    const rule = item.source.rule;
+    if (item.source.tool === "ruff" && rule !== undefined && config.lint.rules.includes(rule)) {
+      return result(true, `rule lint: ${rule} is on the safe list; the proof is its own re-check, the tests and SonarQube`);
+    }
+    return result(false, `not judged: lint rule ${rule ?? "unknown"} is not on the safe list`);
+  }
+
   // The Skeptic can only block, so a chore it has no rule for must not pass.
   if (item.chore !== "unused-code") {
     return result(false, `not judged: the Skeptic has no rule for ${item.chore} yet`);

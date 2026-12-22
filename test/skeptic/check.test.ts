@@ -84,7 +84,6 @@ test("the check is named doubted", () => {
 const UNJUDGED: ChoreId[] = [
   "commented-code",
   "sonar-finding",
-  "lint",
   "typecheck",
   "failing-test",
   "skipped-test",
@@ -108,6 +107,47 @@ for (const chore of UNJUDGED) {
     assert.equal(counter.calls, 0);
   });
 }
+
+const lintItem = (rule: string, tool = "ruff") =>
+  stubItem(5, { chore: "lint", source: { tool, rule } });
+
+test("a lint item with a safe-list rule passes with no search and no model call", async () => {
+  const search = fakeSearch([]);
+  const { counter, model } = countingModel("unsafe");
+  const result = await build(search, model).run(lintItem("RET505"), context());
+  assert.deepEqual({ pass: result.pass, detail: result.detail }, {
+    pass: true,
+    detail: "rule lint: RET505 is on the safe list; the proof is its own re-check, the tests and SonarQube"
+  });
+  assert.equal(search.calls.length, 0);
+  assert.equal(counter.calls, 0);
+});
+
+test("a lint item with a rule off the safe list blocks", async () => {
+  const search = fakeSearch([]);
+  const { counter, model } = countingModel("safe");
+  const result = await build(search, model).run(lintItem("E501"), context());
+  assert.deepEqual({ pass: result.pass, detail: result.detail }, {
+    pass: false,
+    detail: "not judged: lint rule E501 is not on the safe list"
+  });
+  assert.equal(search.calls.length, 0);
+  assert.equal(counter.calls, 0);
+});
+
+test("a lint item from another tool blocks", async () => {
+  const { counter, model } = countingModel("safe");
+  const result = await build(fakeSearch([]), model).run(lintItem("RET505", "other"), context());
+  assert.equal(result.pass, false);
+  assert.equal(counter.calls, 0);
+});
+
+test("a lint item with no rule blocks as unknown", async () => {
+  const { model } = countingModel("safe");
+  const result = await build(fakeSearch([]), model).run(stubItem(6, { chore: "lint" }), context());
+  assert.equal(result.pass, false);
+  assert.match(result.detail, /^not judged: lint rule \w+ is not on the safe list$/);
+});
 
 test("a missing file blocks with missing evidence", async () => {
   const search = fakeSearch([]);

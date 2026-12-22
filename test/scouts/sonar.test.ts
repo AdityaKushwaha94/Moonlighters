@@ -103,6 +103,7 @@ test("rescan does not call the SonarQube scout", async (t) => {
   const nothing = [process.execPath, "-e", "process.stdout.write('[]')"];
   config.commentedCode.command = nothing;
   config.unusedCode.command = nothing;
+  config.lint.command = nothing;
 
   await rescan("a.py", process.cwd());
 
