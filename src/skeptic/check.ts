@@ -23,8 +23,10 @@ const result = (pass: boolean, detail: string): CheckResult => ({
 });
 
 async function judge(item: Item, ctx: RunContext, options: SkepticCheckOptions): Promise<CheckResult> {
-  // Commented-out code is proven by the bounds check, not by the Skeptic.
-  if (item.chore !== "unused-code") return result(true, `not applicable: ${item.chore}`);
+  // The Skeptic can only block, so a chore it has no rule for must not pass.
+  if (item.chore !== "unused-code") {
+    return result(false, `not judged: the Skeptic has no rule for ${item.chore} yet`);
+  }
 
   let fileLines: string[];
   try {
