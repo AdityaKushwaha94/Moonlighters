@@ -30,6 +30,7 @@ const fake = (stdout: string, code: number) => [
 const ruffHit = (filename: string) => ({ filename, message: "m", location: { row: 1 }, end_location: { row: 1 } });
 config.commentedCode.command = fake(JSON.stringify([ruffHit("a.py"), ruffHit("b.py")]), 1);
 config.unusedCode.command = fake("mealie/c.py:3: unused function 'f' (60% confidence)\n", 3);
+config.unusedCode.rangesCommand = fake(JSON.stringify({ "mealie/c.py": [{ name: "f", first: 3, def: 4, end: 6 }] }), 0);
 
 test("nameSearch returns whole-word hits with relative paths", async () => {
   assert.deepEqual(await nameSearch("helper", repo), [
@@ -41,9 +42,11 @@ test("nameSearch returns whole-word hits with relative paths", async () => {
 });
 
 test("rescan keeps one file's commented code and all unused code", async () => {
-  const ids = (await rescan("a.py", repo)).map((item) => item.id);
+  const items = await rescan("a.py", repo);
 
-  assert.deepEqual(ids, ["commented-code:a.py:1", "unused-code:mealie/c.py:3"]);
+  assert.deepEqual(items.map((item) => [item.id, item.startLine, item.endLine]), [
+    ["commented-code:a.py:1", 1, 1], ["unused-code:mealie/c.py:3", 3, 6]
+  ]);
 });
 
 test("buildBoard holds the items of both scouts and the import map", async () => {
