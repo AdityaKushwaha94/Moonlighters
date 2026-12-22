@@ -3,6 +3,7 @@ import "./env.ts";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import type { Crew } from "./crew.ts";
+import { createRealCrew } from "./crew-real.ts";
 import { createLogger } from "./log.ts";
 import { loadBoard } from "./board.ts";
 import { runNight } from "./loop.ts";
@@ -60,8 +61,8 @@ export function parseNightArgs(argv: readonly string[], env: Record<string, stri
   };
 }
 
-export function crewFor(args: NightArgs): Crew {
-  if (args.crew === "real") throw new Error("the real crew is wired in at the checkpoint; use --crew stub until then");
+export function crewFor(args: NightArgs, env: Record<string, string | undefined>): Crew {
+  if (args.crew === "real") return createRealCrew(env, args.target);
   return createStubCrew({
     ...(args.items === undefined ? {} : { items: args.items }),
     ...(args.stepDelayMs === undefined ? {} : { stepDelayMs: args.stepDelayMs })
@@ -73,7 +74,7 @@ async function main(): Promise<void> {
   let crew: Crew;
   try {
     args = parseNightArgs(process.argv.slice(2), process.env);
-    crew = crewFor(args);
+    crew = crewFor(args, process.env);
   } catch (error) {
     console.error((error as Error).message);
     process.exit(2);

@@ -77,6 +77,16 @@ async function scout(crew: Crew, targetRoot: string, runId: string, logger: Logg
   });
 }
 
+/** The report's "before". A missing one must not stop the night. */
+async function logBaseline(crew: Crew, logger: Logger): Promise<void> {
+  if (crew.baseline === undefined) return;
+  try {
+    logger.log({ kind: "run.baseline", data: await crew.baseline() });
+  } catch (error) {
+    logger.log({ kind: "baseline.failed", data: { error: message(error) } });
+  }
+}
+
 export async function runNight(options: NightOptions): Promise<NightResult> {
   const { stateDir, targetRoot, crew, clock = () => new Date(), heartbeatMs = 60_000, pickNext = nextInFixedOrder, maxItems } = options;
 
@@ -99,6 +109,7 @@ export async function runNight(options: NightOptions): Promise<NightResult> {
     if (existing === undefined) {
       store = new BoardStore(stateDir, await scout(crew, targetRoot, runId, logger));
       logger.log({ kind: "board.created", data: { counts: counts(store.board) } });
+      await logBaseline(crew, logger);
     } else {
       store = new BoardStore(stateDir, existing);
     }

@@ -231,6 +231,49 @@ test("a planner is created once and its picks decide the order of the merges", a
   );
 });
 
+test("a baseline is logged once, right after board.created, and not again on a resume", async () => {
+  const stateDir = freshStateDir();
+  let calls = 0;
+  const crew = {
+    ...createStubCrew({ items: 2, reportItems: 0 }),
+    baseline: async () => {
+      calls += 1;
+      return { bugs: "0", ncloc: "1200" };
+    }
+  };
+
+  await runNight({ stateDir, targetRoot: stateDir, crew, heartbeatMs: 60000, maxItems: 1 });
+  await runNight({ stateDir, targetRoot: stateDir, crew, heartbeatMs: 60000 });
+
+  assert.equal(calls, 1);
+  const events = readLog(stateDir);
+  const baselines = eventsOfKind(events, "run.baseline");
+  assert.equal(baselines.length, 1);
+  assert.deepEqual(baselines[0]?.data, { bugs: "0", ncloc: "1200" });
+  const kinds = events.map((event) => event.kind);
+  assert.equal(kinds.indexOf("run.baseline"), kinds.indexOf("board.created") + 1);
+});
+
+test("a baseline that throws is logged and every item still finishes", async () => {
+  const stateDir = freshStateDir();
+  const crew = {
+    ...createStubCrew({ items: 2, reportItems: 0 }),
+    baseline: async (): Promise<Record<string, string>> => {
+      throw new Error("sonar is down");
+    }
+  };
+
+  const result = await runNight({ stateDir, targetRoot: stateDir, crew, heartbeatMs: 60000 });
+
+  assert.equal(result.stoppedBy, "queue-empty");
+  assert.equal(result.counts.merged, 2);
+  const events = readLog(stateDir);
+  assert.equal(eventsOfKind(events, "run.baseline").length, 0);
+  const failed = eventsOfKind(events, "baseline.failed");
+  assert.equal(failed.length, 1);
+  assert.deepEqual(failed[0]?.data, { error: "sonar is down" });
+});
+
 test("maxItems stops the run, and a second run on the same state directory finishes the rest", async () => {
   const stateDir = freshStateDir();
   const effectsFile = join(stateDir, "effects.jsonl");
