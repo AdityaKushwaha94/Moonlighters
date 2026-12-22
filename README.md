@@ -63,6 +63,13 @@ Requires Node.js 22.18 or later.
 - The target, our fork of mealie, on SonarQube Cloud: <https://sonarcloud.io/project/overview?id=AdityaKushwaha94_mealie>.
   Every change the night crew makes is a pull request there, and its quality gate decides.
 
+- The first real items through the real crew, on 22 Dec before the night run, all in our fork:
+  [pull request 2](https://github.com/AdityaKushwaha94/mealie/pull/2) merged after all six checks;
+  [pull request 3](https://github.com/AdityaKushwaha94/mealie/pull/3) was failed at check 6 on
+  purpose (a one-second limit) and undone, with its branch deleted;
+  [pull request 4](https://github.com/AdityaKushwaha94/mealie/pull/4) survived a `kill -9` while
+  it waited for SonarQube, and merged after the restart without repeating a finished step.
+
 _To come: the six-hour run log, the morning report, the demo video._
 
 ## AI tools used
