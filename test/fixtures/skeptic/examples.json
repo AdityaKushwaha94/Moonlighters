@@ -1,0 +1,168 @@
+{
+  "target": "mealie-recipes/mealie",
+  "commit": "210623eec",
+  "source": "uvx vulture@2.16 mealie tests --min-confidence 60",
+  "note": "line is the line vulture reports: the first decorator line when the symbol has a decorator. No target source is copied here; read it from the target at this commit.",
+  "examples": [
+    {
+      "symbol": "get_app_statistics",
+      "kind": "method",
+      "file": "mealie/routes/admin/admin_about.py",
+      "line": 42,
+      "label": "alive",
+      "reason": "FastAPI route handler: @router.get(\"/statistics\") registers it. Nothing calls it by name."
+    },
+    {
+      "symbol": "upload_one",
+      "kind": "method",
+      "file": "mealie/routes/admin/admin_backups.py",
+      "line": 81,
+      "label": "alive",
+      "reason": "FastAPI route handler: @router.post(\"/upload\") registers it."
+    },
+    {
+      "symbol": "AdminDebugController",
+      "kind": "class",
+      "file": "mealie/routes/admin/admin_debug.py",
+      "line": 15,
+      "label": "alive",
+      "reason": "Controller class: @controller(router) registers it. The class name is never referenced."
+    },
+    {
+      "symbol": "set_sqlite_pragma_journal_wal",
+      "kind": "function",
+      "file": "mealie/db/db_setup.py",
+      "line": 15,
+      "label": "alive",
+      "reason": "SQLAlchemy event callback: @listens_for(Engine, \"connect\")."
+    },
+    {
+      "symbol": "calculate_rating",
+      "kind": "function",
+      "file": "mealie/db/models/recipe/recipe.py",
+      "line": 293,
+      "label": "alive",
+      "reason": "SQLAlchemy event callback: @event.listens_for(RecipeModel, \"before_update\")."
+    },
+    {
+      "symbol": "update_shopping_lists",
+      "kind": "function",
+      "file": "mealie/db/models/household/shopping_list.py",
+      "line": 215,
+      "label": "alive",
+      "reason": "SQLAlchemy event callback: @event.listens_for(orm.Session, \"after_flush\")."
+    },
+    {
+      "symbol": "validate_token_time",
+      "kind": "method",
+      "file": "mealie/core/settings/settings.py",
+      "line": 167,
+      "label": "alive",
+      "reason": "pydantic validator: @field_validator(\"TOKEN_TIME\")."
+    },
+    {
+      "symbol": "load_dialect_impl",
+      "kind": "method",
+      "file": "mealie/db/models/_model_utils/guid.py",
+      "line": 35,
+      "label": "alive",
+      "reason": "Hard case, no decorator: SQLAlchemy calls this TypeDecorator hook by name."
+    },
+    {
+      "symbol": "model_post_init",
+      "kind": "method",
+      "file": "mealie/schema/recipe/recipe_organizers.py",
+      "line": 65,
+      "label": "alive",
+      "reason": "Hard case, no decorator: pydantic calls this hook by name after it builds the model."
+    },
+    {
+      "symbol": "_missing_",
+      "kind": "method",
+      "file": "mealie/core/settings/settings.py",
+      "line": 29,
+      "label": "alive",
+      "reason": "Hard case: Enum calls _missing_ by name for an unknown value. The only decorator is @classmethod."
+    },
+    {
+      "symbol": "temporary_file",
+      "kind": "function",
+      "file": "mealie/core/dependencies/dependencies.py",
+      "line": 230,
+      "label": "unused",
+      "reason": "One text hit for the whole word in all tracked files (the definition). No decorator. Not a framework hook name."
+    },
+    {
+      "symbol": "get_image_sizes",
+      "kind": "method",
+      "file": "mealie/pkgs/img/minify.py",
+      "line": 63,
+      "label": "unused",
+      "reason": "One text hit for the whole word in all tracked files (the definition). No decorator. Not a framework hook name. Defined on an abstract base class; no subclass overrides or calls it."
+    },
+    {
+      "symbol": "delete_all",
+      "kind": "method",
+      "file": "mealie/repos/repository_generic.py",
+      "line": 302,
+      "label": "unused",
+      "reason": "One text hit for the whole word in all tracked files (the definition). No decorator. Not a framework hook name."
+    },
+    {
+      "symbol": "get_random",
+      "kind": "method",
+      "file": "mealie/repos/repository_recipes.py",
+      "line": 526,
+      "label": "unused",
+      "reason": "One text hit for the whole word in all tracked files (the definition). No decorator. Not a framework hook name."
+    },
+    {
+      "symbol": "parse_date",
+      "kind": "function",
+      "file": "mealie/schema/_mealie/datetime_parse.py",
+      "line": 109,
+      "label": "unused",
+      "reason": "One text hit for the whole word in all tracked files (the definition). No decorator. Not a framework hook name."
+    },
+    {
+      "symbol": "extract_uuids",
+      "kind": "function",
+      "file": "mealie/schema/_mealie/mealie_model.py",
+      "line": 216,
+      "label": "unused",
+      "reason": "One text hit for the whole word in all tracked files (the definition). No decorator. Not a framework hook name."
+    },
+    {
+      "symbol": "AnalyticsService",
+      "kind": "class",
+      "file": "mealie/services/analytics/service_analytics.py",
+      "line": 9,
+      "label": "unused",
+      "reason": "One text hit for the whole word in all tracked files (the definition). No decorator. Not a framework hook name. The whole class is unused, with its two methods."
+    },
+    {
+      "symbol": "dump_schema",
+      "kind": "method",
+      "file": "mealie/services/backups_v2/alchemy_exporter.py",
+      "line": 160,
+      "label": "unused",
+      "reason": "One text hit for the whole word in all tracked files (the definition). No decorator. Not a framework hook name."
+    },
+    {
+      "symbol": "NoContextException",
+      "kind": "class",
+      "file": "mealie/services/scraper/scraped_extras.py",
+      "line": 9,
+      "label": "unused",
+      "reason": "One text hit for the whole word in all tracked files (the definition). No decorator. Not a framework hook name. Never raised and never caught."
+    },
+    {
+      "symbol": "tool_url",
+      "kind": "function",
+      "file": "mealie/services/urls/url_constructors.py",
+      "line": 34,
+      "label": "unused",
+      "reason": "One text hit for the whole word in all tracked files (the definition). No decorator. Not a framework hook name."
+    }
+  ]
+}
