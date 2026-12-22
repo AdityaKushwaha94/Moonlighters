@@ -19,7 +19,7 @@ npm run night -- --crew real --planner agent --state-dir state/rehearsal-2
 | | |
 |---|---|
 | Length | 18.8 minutes, stopped by hand with SIGTERM |
-| Items handled | 152 of 365 |
+| Items handled | 152 of 368 fix items (365 from the scouts, 3 queued by the re-scan) |
 | Merged | 1 |
 | Skipped | 151 |
 | Undone | 0 |
@@ -104,7 +104,7 @@ followed by the four rules from `src/fix/remover.ts`.
 | File | What |
 |---|---|
 | `run.log.jsonl` | The run log, 1,383 events. A real log for building the morning report against. |
-| `board.json` | The board when the run was stopped: 664 items. |
+| `board.json` | The board when the run was stopped: 667 items (368 to fix, 299 report-only). |
 | `SUMMARY.json` | Written by `npm run save-run`. |
 | `tirion-remove-tail_log.html` | Tirion's session for the one change, exported with `tirion sessions export --html`. |
 
