@@ -56,6 +56,11 @@ Without the kills, one fixed item takes about 3 minutes 20 seconds.
 Pull request in the fork: https://github.com/AdityaKushwaha94/mealie/pull/5. Its diff is the
 eight lines of the function and its two blank lines, nothing else.
 
+Note, 23 Dec: before the six-hour run the fork's `mealie-next` was reset to upstream mealie, so
+that run starts from untouched code. The four test merges of 22 Dec, this one included (commit
+`a1c55ab`), are kept on the fork's branch `archive/test-merges-2026-12-22`. Pull request #5 still
+shows the change.
+
 ## What Tirion did
 
 From its own session (`tirion-remove-tail_log.html`): 9.5 seconds, three actions.
