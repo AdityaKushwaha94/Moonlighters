@@ -47,8 +47,14 @@ export const config = {
     // Not RUF100: run with only these rules selected, ruff calls every `# noqa` for the target's
     // own rules unused (30 hits on mealie, 28 of them false).
     rules: [
-      "RET501", "RET502", "RET504", "RET505", "RET506", "RET507", "PIE790", "PIE804", "PIE810",
-      "SIM102", "SIM103", "SIM108", "SIM300", "SIM910", "FURB110", "FURB188"
+      "RET501", "RET502", "RET503", "RET504", "RET505", "RET506", "RET507",
+      "RSE102",
+      "PIE790", "PIE804", "PIE810",
+      "PLR0402", "PLR1711", "PLR1714", "PLR1730", "PLR5501",
+      "PERF102", "PERF401", "PERF402",
+      "SIM102", "SIM103", "SIM105", "SIM108", "SIM110", "SIM114", "SIM117", "SIM118", "SIM201", "SIM300", "SIM910",
+      "FLY002",
+      "FURB110", "FURB188"
     ],
     command: ["uv", "run", "ruff", "check", "{source}", "--select", "{rules}", "--output-format", "json", "--no-fix"]
   },
