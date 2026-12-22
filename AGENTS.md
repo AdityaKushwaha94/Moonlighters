@@ -153,6 +153,8 @@ results should come from the board, and the log gives the timeline.
 | `heartbeat` | | `pid`, `uptimeSeconds`, `currentItemId`, `counts` |
 | `scout.finished` / `scout.failed` | | `chore`, `found` / `chore`, `error` |
 | `board.created` | | `counts` |
+| `run.baseline` | | the crew's numbers before the run (SonarQube's counts on the fork), once per run |
+| `baseline.failed` | | `error`: the baseline could not be taken; the run goes on |
 | `plan.chosen` | | `chosen`, `reason`, `candidates` (the Planner agent's pick) |
 | `plan.fallback` | | `why`, `chosen` (the Planner fell back to the fixed order) |
 | `plan.changed` | yes | `added` (item ids a merge revealed), `because` |
