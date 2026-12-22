@@ -41,6 +41,15 @@ export const config = {
     // The flagged files are appended.
     rangesCommand: ["uv", "run", "python", "-c", RANGES_SCRIPT]
   },
+  // Behaviour-preserving ruff rules beyond the target's own rule set. One finding is one item.
+  // "{rules}" in the command is replaced with the rules, joined by commas.
+  lint: {
+    rules: [
+      "RET501", "RET502", "RET504", "RET505", "RET506", "RET507", "PIE790", "PIE804", "PIE810",
+      "SIM102", "SIM103", "SIM108", "SIM300", "SIM910", "FURB110", "FURB188", "RUF100"
+    ],
+    command: ["uv", "run", "ruff", "check", "{source}", "--select", "{rules}", "--output-format", "json", "--no-fix"]
+  },
   // fixRules: the rule keys the crew may fix overnight. While empty, findings are only reported.
   sonar: { host: "https://sonarcloud.io", pageSize: 500, fixRules: [] as string[] },
   // Report only: an extended regex and the pathspecs `git grep` searches for switched-off tests.

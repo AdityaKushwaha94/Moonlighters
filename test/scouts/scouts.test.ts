@@ -31,6 +31,7 @@ const ruffHit = (filename: string) => ({ filename, message: "m", location: { row
 config.commentedCode.command = fake(JSON.stringify([ruffHit("a.py"), ruffHit("b.py")]), 1);
 config.unusedCode.command = fake("mealie/c.py:3: unused function 'f' (60% confidence)\n", 3);
 config.unusedCode.rangesCommand = fake(JSON.stringify({ "mealie/c.py": [{ name: "f", first: 3, def: 4, end: 6 }] }), 0);
+config.lint.command = fake(JSON.stringify([{ ...ruffHit("a.py"), code: "RET504" }, { ...ruffHit("b.py"), code: "RET504" }]), 1);
 
 test("nameSearch returns whole-word hits with relative paths", async () => {
   assert.deepEqual(await nameSearch("helper", repo), [
@@ -45,7 +46,7 @@ test("rescan keeps one file's commented code and all unused code", async () => {
   const items = await rescan("a.py", repo);
 
   assert.deepEqual(items.map((item) => [item.id, item.startLine, item.endLine]), [
-    ["commented-code:a.py:1", 1, 1], ["unused-code:mealie/c.py:3", 3, 6]
+    ["commented-code:a.py:1", 1, 1], ["unused-code:mealie/c.py:3", 3, 6], ["lint:a.py:1", 1, 1]
   ]);
 });
 
