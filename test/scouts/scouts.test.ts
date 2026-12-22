@@ -43,11 +43,11 @@ test("rescan keeps one file's commented code and all unused code", async () => {
   assert.deepEqual(ids, ["commented-code:a.py:1", "unused-code:mealie/c.py:3"]);
 });
 
-test("buildBoard holds the items of both scouts and an empty import map", async () => {
+test("buildBoard holds the items of both scouts and the import map", async () => {
   const board = await buildBoard(repo);
 
   assert.equal(board.items.length, 3);
-  assert.deepEqual(board.importMap, {});
+  assert.deepEqual(board.importMap, { "a.py": [] });
   assert.match(board.target.baseCommit, /^[0-9a-f]{40}$/);
 });
 
