@@ -1,0 +1,148 @@
+{
+  "total": 8,
+  "p": 1,
+  "ps": 500,
+  "paging": {
+    "pageIndex": 1,
+    "pageSize": 500,
+    "total": 8
+  },
+  "issues": [
+    {
+      "key": "AaKdMRn0UyEmVBY8X4La",
+      "rule": "python:S7502",
+      "severity": "MAJOR",
+      "component": "AdityaKushwaha94_mealie:mealie/routes/recipe/recipe_crud_routes.py",
+      "project": "AdityaKushwaha94_mealie",
+      "line": 353,
+      "textRange": {
+        "startLine": 353,
+        "endLine": 353,
+        "startOffset": 8,
+        "endOffset": 27
+      },
+      "message": "Save this task in a variable to prevent premature garbage collection.",
+      "type": "BUG",
+      "status": "OPEN"
+    },
+    {
+      "key": "AaKdMR1sUyEmVBY8X4NJ",
+      "rule": "python:S5779",
+      "severity": "CRITICAL",
+      "component": "AdityaKushwaha94_mealie:tests/integration_tests/user_recipe_tests/test_recipe_suggestions.py",
+      "project": "AdityaKushwaha94_mealie",
+      "line": 457,
+      "textRange": {
+        "startLine": 457,
+        "endLine": 457,
+        "startOffset": 16,
+        "endOffset": 61
+      },
+      "message": "Don't use assert inside a try-except that catches AssertionError.",
+      "type": "BUG",
+      "status": "OPEN"
+    },
+    {
+      "key": "AaKdMRnTUyEmVBY8X4LY",
+      "rule": "python:S1845",
+      "severity": "BLOCKER",
+      "component": "AdityaKushwaha94_mealie:mealie/core/settings/settings.py",
+      "project": "AdityaKushwaha94_mealie",
+      "line": 239,
+      "textRange": {
+        "startLine": 239,
+        "endLine": 239,
+        "startOffset": 8,
+        "endOffset": 31
+      },
+      "message": "Rename method \"apprise_allowed_schemas\" to prevent any misunderstanding/clash with field \"APPRISE_ALLOWED_SCHEMAS\" defined on line 233",
+      "type": "CODE_SMELL",
+      "status": "OPEN"
+    },
+    {
+      "key": "AaKdMRzuUyEmVBY8X4M_",
+      "rule": "typescript:S7773",
+      "severity": "MINOR",
+      "component": "AdityaKushwaha94_mealie:frontend/app/components/Domain/QueryFilterFieldValueInput.vue",
+      "project": "AdityaKushwaha94_mealie",
+      "line": 152,
+      "textRange": {
+        "startLine": 152,
+        "endLine": 152,
+        "startOffset": 11,
+        "endOffset": 19
+      },
+      "message": "Prefer `Number.parseInt` over `parseInt`.",
+      "type": "CODE_SMELL",
+      "status": "OPEN"
+    },
+    {
+      "key": "AaKdMRysUyEmVBY8X4My",
+      "rule": "typescript:S9383",
+      "severity": "MAJOR",
+      "component": "AdityaKushwaha94_mealie:frontend/app/components/Domain/Recipe/RecipeSelector.vue",
+      "project": "AdityaKushwaha94_mealie",
+      "line": 190,
+      "textRange": {
+        "startLine": 190,
+        "endLine": 190,
+        "startOffset": 6,
+        "endOffset": 17
+      },
+      "message": "Promises must be awaited, end with a call to .catch, end with a call to .then with a rejection handler or be explicitly marked as ignored with the `void` operator.",
+      "type": "BUG",
+      "status": "OPEN"
+    },
+    {
+      "key": "AaKdMR2IUyEmVBY8X4NQ",
+      "rule": "Web:S6853",
+      "severity": "MAJOR",
+      "component": "AdityaKushwaha94_mealie:tests/data/html/nutty-umami-noodles-with-scallion-brown-butter-and-snow-peas-recipe.html",
+      "project": "AdityaKushwaha94_mealie",
+      "line": 1,
+      "textRange": {
+        "startLine": 1,
+        "endLine": 1,
+        "startOffset": 73553,
+        "endOffset": 73616
+      },
+      "message": "A form label must be associated with a control and have accessible text.",
+      "type": "CODE_SMELL",
+      "status": "OPEN"
+    },
+    {
+      "key": "AaKdMRy3UyEmVBY8X4M6",
+      "rule": "css:S9424",
+      "severity": "BLOCKER",
+      "component": "AdityaKushwaha94_mealie:frontend/app/components/Domain/Recipe/RecipePrintView.vue",
+      "project": "AdityaKushwaha94_mealie",
+      "line": 15,
+      "textRange": {
+        "startLine": 15,
+        "endLine": 15,
+        "startOffset": 33,
+        "endOffset": 35
+      },
+      "message": "Unknown value \"50\" for property \"min-height\"",
+      "type": "BUG",
+      "status": "OPEN"
+    },
+    {
+      "key": "AaKdMR4JUyEmVBY8X4PN",
+      "rule": "githubactions:S8541",
+      "severity": "MAJOR",
+      "component": "AdityaKushwaha94_mealie:.github/workflows/test-backend.yml",
+      "project": "AdityaKushwaha94_mealie",
+      "line": 101,
+      "textRange": {
+        "startLine": 101,
+        "endLine": 101,
+        "startOffset": 10,
+        "endOffset": 16
+      },
+      "message": "Omitting \"--no-build\" can lead to the execution of setup scripts. Make sure it is safe here.",
+      "type": "VULNERABILITY",
+      "status": "OPEN"
+    }
+  ]
+}
