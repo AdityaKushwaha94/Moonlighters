@@ -15,6 +15,7 @@
     "night": "node --env-file-if-exists=.env src/engine/night.ts",
     "report": "node src/report/cli.ts",
     "save-run": "node src/engine/save-run.ts",
+    "watch": "node src/watch/server.ts",
     "pretest": "node -e \"fs.mkdirSync('coverage',{recursive:true})\""
   },
   "dependencies": {
