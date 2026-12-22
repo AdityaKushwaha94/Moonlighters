@@ -23,5 +23,7 @@ export const config = {
   // fixRules: the rule keys the crew may fix overnight. While empty, findings are only reported.
   sonar: { host: "https://sonarcloud.io", pageSize: 500, fixRules: [] as string[] },
   // Report only: an extended regex and the pathspecs `git grep` searches for switched-off tests.
-  skippedTests: { pattern: "pytest\\.mark\\.(skip|skipif|xfail)|pytest\\.skip\\(|unittest\\.skip", paths: ["*.py"] }
+  skippedTests: { pattern: "pytest\\.mark\\.(skip|skipif|xfail)|pytest\\.skip\\(|unittest\\.skip", paths: ["*.py"] },
+  // Report only: whole words `git grep` reports as notes left in the code, with their age.
+  todoNotes: { pattern: "(TODO|FIXME|HACK|XXX)", paths: ["{source}/*.py"] }
 };
