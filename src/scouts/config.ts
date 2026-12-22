@@ -44,9 +44,11 @@ export const config = {
   // Behaviour-preserving ruff rules beyond the target's own rule set. One finding is one item.
   // "{rules}" in the command is replaced with the rules, joined by commas.
   lint: {
+    // Not RUF100: run with only these rules selected, ruff calls every `# noqa` for the target's
+    // own rules unused (30 hits on mealie, 28 of them false).
     rules: [
       "RET501", "RET502", "RET504", "RET505", "RET506", "RET507", "PIE790", "PIE804", "PIE810",
-      "SIM102", "SIM103", "SIM108", "SIM300", "SIM910", "FURB110", "FURB188", "RUF100"
+      "SIM102", "SIM103", "SIM108", "SIM300", "SIM910", "FURB110", "FURB188"
     ],
     command: ["uv", "run", "ruff", "check", "{source}", "--select", "{rules}", "--output-format", "json", "--no-fix"]
   },
