@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, test } from "node:test";
 import { scriptedModel } from "@future-agi/omega-core/testing";
-import type { LogEvent, RunContext } from "../../src/contracts.ts";
+import type { ChoreId, LogEvent, RunContext } from "../../src/contracts.ts";
 import { stubItem } from "../../src/engine/stubs.ts";
 import { createSkepticCheck } from "../../src/skeptic/check.ts";
 import type { TextHit } from "../../src/skeptic/rules.ts";
@@ -81,17 +81,33 @@ test("the check is named doubted", () => {
   assert.equal(build(fakeSearch([]), model).name, "doubted");
 });
 
-test("a commented-code item passes as not applicable with no search and no model call", async () => {
-  const search = fakeSearch([]);
-  const { counter, model } = countingModel("unsafe");
-  const result = await build(search, model).run(stubItem(3), context());
-  assert.equal(result.check, "doubted");
-  assert.equal(result.pass, true);
-  assert.equal(result.detail, "not applicable: commented-code");
-  assert.ok(!Number.isNaN(Date.parse(result.at)));
-  assert.equal(search.calls.length, 0);
-  assert.equal(counter.calls, 0);
-});
+const UNJUDGED: ChoreId[] = [
+  "commented-code",
+  "sonar-finding",
+  "lint",
+  "typecheck",
+  "failing-test",
+  "skipped-test",
+  "flaky-test",
+  "todo-note",
+  "complex-function",
+  "duplicate-code",
+  "outdated-package"
+];
+
+for (const chore of UNJUDGED) {
+  test(`a ${chore} item blocks as not judged with no search and no model call`, async () => {
+    const search = fakeSearch([]);
+    const { counter, model } = countingModel("safe");
+    const result = await build(search, model).run(stubItem(3, { chore }), context());
+    assert.equal(result.check, "doubted");
+    assert.equal(result.pass, false);
+    assert.equal(result.detail, `not judged: the Skeptic has no rule for ${chore} yet`);
+    assert.ok(!Number.isNaN(Date.parse(result.at)));
+    assert.equal(search.calls.length, 0);
+    assert.equal(counter.calls, 0);
+  });
+}
 
 test("a missing file blocks with missing evidence", async () => {
   const search = fakeSearch([]);
