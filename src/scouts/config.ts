@@ -1,0 +1,29 @@
+// What the scouts run in the target. Edit these values to point at another repository.
+// "{source}" in a command is replaced with sourceDir.
+export const config = {
+  sourceDir: "mealie",
+  commentedCode: {
+    command: ["uv", "run", "ruff", "check", "--select", "ERA001", "--output-format", "json", "."],
+    // Regex sources, case-sensitive, matched per line: comments a tool reads, never offered for deletion.
+    markers: [
+      "CODE_GEN_ID",
+      "^\\s*#\\s*END:",
+      "^\\s*#\\s*(ruleid|ok|todoruleid|todook|nosemgrep)\\b",
+      "\\bnoqa\\b",
+      "type:\\s*ignore",
+      "pragma:",
+      "fmt:\\s*(off|on)",
+      "pylint:",
+      "mypy:"
+    ]
+  },
+  unusedCode: {
+    command: ["uvx", "vulture@2.16", "{source}", "tests", "--min-confidence", "60"]
+  },
+  // fixRules: the rule keys the crew may fix overnight. While empty, findings are only reported.
+  sonar: { host: "https://sonarcloud.io", pageSize: 500, fixRules: [] as string[] },
+  // Report only: an extended regex and the pathspecs `git grep` searches for switched-off tests.
+  skippedTests: { pattern: "pytest\\.mark\\.(skip|skipif|xfail)|pytest\\.skip\\(|unittest\\.skip", paths: ["*.py"] },
+  // Report only: whole words `git grep` reports as notes left in the code, with their age.
+  todoNotes: { pattern: "(TODO|FIXME|HACK|XXX)", paths: ["{source}/*.py"] }
+};
