@@ -1,1 +1,60 @@
-# Moonlighters
+# Night Janitor
+
+**Team Moonlighters · WeMakeDevs Night Shift hackathon**
+
+A planner and its crew of AI agents that find the routine chores a repository has, do the safe
+ones overnight, and prove each one. You wake up to a one-page morning report.
+
+> Status: under construction. Sections marked _to come_ are filled in as the build lands.
+
+## The idea
+
+A chore can join the night shift when it has three parts:
+
+1. **Scout**: a tool that lists the work (SonarQube, a linter, a test run, a search). Never a guess.
+2. **Fix**: one small, precise instruction that Tirion can carry out by itself.
+3. **Proof**: a check code can run that says pass or fail (the tests, the linter, SonarQube).
+
+All three: the crew fixes it overnight. No proof: the crew finds it, reports it, and changes nothing.
+
+## How it works
+
+- **Scouts** find chores with tools.
+- The **Planner** keeps a board, hands out one item at a time, and re-plans after every result.
+- The **Skeptic** tries to prove a change is unsafe.
+- The **Remover** writes the instruction and **Tirion** edits the code.
+- The **Checker** runs the tests and asks **SonarQube**.
+- A change that passes all six checks is merged into our fork. A change that fails is undone and the reason is logged.
+- The **Reporter** writes the morning report from the log.
+
+**Omega** runs the loop, saves progress after every step, and resumes after a crash.
+
+## Run it
+
+_To come: setup, environment variables, `npm run night`, `npm run report`._
+
+Requires Node.js 22.18 or later.
+
+## Safety
+
+- Changes are merged into our own fork only. Nothing is posted or merged upstream.
+- Tirion runs without GitHub or SonarQube tokens. Our code commits and merges.
+- Tests are never edited, skipped or deleted to get a pass.
+- Authentication, payments, migrations and CI files are never touched.
+
+## Evidence
+
+_To come: SonarQube Cloud project link, the six-hour run log, the morning report, the demo video._
+
+## AI tools used
+
+| Tool | Used for |
+|---|---|
+| **Tirion** (Sonar) | Main build tool. Writes this project's code. At night it makes every code change in the target repository. |
+| **Omega** (Future AGI) | Agent runtime: runs the crew, checkpoints, resumes. |
+| **SonarQube Cloud** | Finds work, judges every change, gates `main`. |
+| **Claude Code** (Anthropic) | Planning, reading the hackathon rules and tool docs, verifying the Omega checkpoint and resume calls in a throwaway spike, writing `AGENTS.md`, `docs/WORKPLAN.md` and this README, and code review. |
+
+## License
+
+MIT. See [LICENSE](LICENSE).
