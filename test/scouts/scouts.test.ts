@@ -4,10 +4,13 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, test } from "node:test";
+import type { Item, Scout } from "../../src/contracts.ts";
+import { commentedCodeScout } from "../../src/scouts/commented-code.ts";
 import { config } from "../../src/scouts/config.ts";
 import { rescan } from "../../src/scouts/index.ts";
 import { nameSearch } from "../../src/scouts/name-search.ts";
 import { buildBoard } from "../../src/scouts/run.ts";
+import { unusedCodeScout } from "../../src/scouts/unused-code.ts";
 
 const repo = mkdtempSync(join(tmpdir(), "scouts-"));
 after(() => rmSync(repo, { recursive: true, force: true }));
@@ -44,11 +47,26 @@ test("rescan keeps one file's commented code and all unused code", async () => {
 });
 
 test("buildBoard holds the items of both scouts and the import map", async () => {
-  const board = await buildBoard(repo);
+  const board = await buildBoard(repo, [commentedCodeScout, unusedCodeScout]);
 
   assert.equal(board.items.length, 3);
   assert.deepEqual(board.importMap, { "a.py": [] });
   assert.match(board.target.baseCommit, /^[0-9a-f]{40}$/);
+});
+
+test("buildBoard skips a scout that throws and keeps the others", async (t) => {
+  const stderr = t.mock.method(console, "error", () => {});
+  const item: Item = {
+    id: "unused-code:a.py:1", chore: "unused-code", mode: "fix", file: "a.py", startLine: 1, endLine: 1,
+    source: { tool: "vulture" }, status: "queued", attempts: 0, checks: [], updatedAt: new Date().toISOString()
+  };
+  const broken: Scout = { chore: "sonar-finding", find: async () => { throw new Error("SONAR_TOKEN is not set"); } };
+  const working: Scout = { chore: "unused-code", find: async () => [item] };
+
+  const board = await buildBoard(repo, [broken, working]);
+
+  assert.deepEqual(board.items, [item]);
+  assert.deepEqual(stderr.mock.calls.map((call) => call.arguments), [["scout sonar-finding failed: SONAR_TOKEN is not set"]]);
 });
 
 test("an unexpected exit code is an error, not an empty result", async () => {

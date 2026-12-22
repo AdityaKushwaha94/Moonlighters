@@ -1,11 +1,11 @@
 // node src/scouts/run.ts <target>: prints a Board with the items of every scout.
 import { realpathSync } from "node:fs";
 import { resolve } from "node:path";
-import type { Board } from "../contracts.ts";
+import type { Board, Scout } from "../contracts.ts";
 import { exec } from "./exec.ts";
 import { importMap, scouts } from "./index.ts";
 
-export async function buildBoard(targetRoot: string): Promise<Board> {
+export async function buildBoard(targetRoot: string, scoutList: Scout[] = scouts): Promise<Board> {
   const path = resolve(targetRoot);
   const baseCommit = (await exec(["git", "rev-parse", "HEAD"], path)).trim();
   const board: Board = {
@@ -16,7 +16,13 @@ export async function buildBoard(targetRoot: string): Promise<Board> {
     importMap: {}
   };
   // One at a time: both tools run in the same working copy.
-  for (const scout of scouts) board.items.push(...(await scout.find(path)));
+  for (const scout of scoutList) {
+    try {
+      board.items.push(...(await scout.find(path)));
+    } catch (error) {
+      console.error(`scout ${scout.chore} failed: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  }
   board.importMap = await importMap(path);
   return board;
 }
