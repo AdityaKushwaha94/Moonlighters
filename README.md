@@ -29,6 +29,8 @@ All three: the crew fixes it overnight. No proof: the crew finds it, reports it,
 
 **Omega** runs the loop, saves progress after every step, and resumes after a crash.
 
+Architecture diagram: [docs/architecture.html](docs/architecture.html). Download it and open it in a browser; it has guided views, zoom and a dark theme.
+
 ## Team
 
 | Name | Part |
