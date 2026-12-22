@@ -46,10 +46,16 @@ const DEFAULT_BASE_URL = "https://sonarcloud.io";
 const TIMEOUT_MS = 30000;
 const BASELINE_METRICS = "ncloc,bugs,vulnerabilities,code_smells,security_hotspots,coverage,duplicated_lines_density";
 
+function withoutTrailingSlashes(url: string): string {
+  let end = url.length;
+  while (end > 0 && url[end - 1] === "/") end -= 1;
+  return url.slice(0, end);
+}
+
 /** Read-only SonarQube Cloud calls. SonarQube analyses our pull requests by itself. */
 export function createSonar(options: SonarOptions): Sonar {
   const { organization, projectKey, token } = options;
-  const baseUrl = (options.baseUrl ?? DEFAULT_BASE_URL).replace(/\/+$/, "");
+  const baseUrl = withoutTrailingSlashes(options.baseUrl ?? DEFAULT_BASE_URL);
   const doFetch = options.fetch ?? fetch;
 
   async function get<T>(endpoint: string, query: Record<string, string>): Promise<T> {
