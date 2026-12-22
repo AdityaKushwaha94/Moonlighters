@@ -6,6 +6,7 @@ import type { Crew } from "./crew.ts";
 import { createLogger } from "./log.ts";
 import { loadBoard } from "./board.ts";
 import { runNight } from "./loop.ts";
+import { createPlanner } from "./planner.ts";
 import { createStubCrew } from "./stubs.ts";
 
 export interface NightArgs {
@@ -14,9 +15,11 @@ export interface NightArgs {
   stateDir: string;
   items?: number;
   stepDelayMs?: number;
+  planner: "fixed" | "agent";
+  model?: string;                 // set only with planner "agent", from OMEGA_MODEL
 }
 
-const USAGE = "usage: npm run night -- --crew <stub|real> [--target <path>] [--state-dir <path>] [--items <n>] [--step-delay-ms <n>]";
+const USAGE = "usage: npm run night -- --crew <stub|real> [--target <path>] [--state-dir <path>] [--items <n>] [--step-delay-ms <n>] [--planner <fixed|agent>]";
 
 export function parseNightArgs(argv: readonly string[], env: Record<string, string | undefined>): NightArgs {
   const values = new Map<string, string>();
@@ -40,12 +43,20 @@ export function parseNightArgs(argv: readonly string[], env: Record<string, stri
   const items = number("items");
   const stepDelayMs = number("step-delay-ms");
 
+  const planner = values.get("planner") ?? "fixed";
+  if (planner !== "fixed" && planner !== "agent") throw new Error(`--planner must be fixed or agent\n${USAGE}`);
+  // An empty value counts as missing: .env.example ships OMEGA_MODEL with nothing after the "=".
+  const model = planner === "agent" ? env["OMEGA_MODEL"]?.trim() : undefined;
+  if (planner === "agent" && !model) throw new Error("--planner agent needs the OMEGA_MODEL environment variable, as <provider>:<model>");
+
   return {
     crew,
     target: resolve(values.get("target") ?? env["JANITOR_TARGET_PATH"] ?? "."),
     stateDir: resolve(values.get("state-dir") ?? "state"),
     ...(items === undefined ? {} : { items }),
-    ...(stepDelayMs === undefined ? {} : { stepDelayMs })
+    ...(stepDelayMs === undefined ? {} : { stepDelayMs }),
+    planner,
+    ...(model === undefined ? {} : { model })
   };
 }
 
@@ -77,7 +88,13 @@ async function main(): Promise<void> {
   }
 
   try {
-    const result = await runNight({ stateDir: args.stateDir, targetRoot: args.target, crew });
+    const { model } = args;
+    const result = await runNight({
+      stateDir: args.stateDir,
+      targetRoot: args.target,
+      crew,
+      ...(model === undefined ? {} : { planner: (logger) => createPlanner({ model, logger }) })
+    });
     console.log(`night run ${result.runId} finished (${result.stoppedBy}): ${JSON.stringify(result.counts)}`);
     process.exit(0);
   } catch (error) {
