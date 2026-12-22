@@ -3,6 +3,7 @@ import { commentedCodeScout } from "./commented-code.ts";
 import { unusedCodeScout } from "./unused-code.ts";
 
 export const scouts: Scout[] = [commentedCodeScout, unusedCodeScout];
+export { importMap } from "./import-map.ts";
 
 /** Commented-code items of one file plus all unused-code items: a fix can orphan code anywhere. */
 export async function rescan(file: string, targetRoot: string): Promise<Item[]> {

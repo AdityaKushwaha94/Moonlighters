@@ -3,7 +3,7 @@ import { realpathSync } from "node:fs";
 import { resolve } from "node:path";
 import type { Board } from "../contracts.ts";
 import { exec } from "./exec.ts";
-import { scouts } from "./index.ts";
+import { importMap, scouts } from "./index.ts";
 
 export async function buildBoard(targetRoot: string): Promise<Board> {
   const path = resolve(targetRoot);
@@ -17,6 +17,7 @@ export async function buildBoard(targetRoot: string): Promise<Board> {
   };
   // One at a time: both tools run in the same working copy.
   for (const scout of scouts) board.items.push(...(await scout.find(path)));
+  board.importMap = await importMap(path);
   return board;
 }
 
