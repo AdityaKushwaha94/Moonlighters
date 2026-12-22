@@ -37,16 +37,19 @@ interface Setup {
   pull?: PullRequest;
   run?: CheckRun;
   fail?: Method[]; // these calls are recorded, then throw "<method> broke"
+  failFirst?: Partial<Record<Method, number>>; // these calls throw only for their first n calls
 }
 
 /** Fakes that share one call list and change state the way GitHub does. */
-function setup({ pull, run, fail = [] }: Setup = {}) {
+function setup({ pull, run, fail = [], failFirst = {} }: Setup = {}) {
   let current = pull;
+  const seen: Partial<Record<Method, number>> = {};
   const calls: unknown[][] = [];
   const events: LogEvent[] = [];
   const record = (method: Method, ...args: unknown[]): void => {
     calls.push([method, ...args]);
-    if (fail.includes(method)) throw new Error(`${method} broke`);
+    seen[method] = (seen[method] ?? 0) + 1;
+    if (fail.includes(method) || seen[method] <= (failFirst[method] ?? 0)) throw new Error(`${method} broke`);
   };
   const merger = createMerger({
     checkName: CHECK,
@@ -162,6 +165,36 @@ test("merge logs a failed branch deletion and still returns the commit", async (
   assert.deepEqual(s.calls.slice(-3), [DELETE, SYNC, DROP]);
   assert.deepEqual(s.events.map((event) => event.kind), ["branch.delete.failed", "merge.finished"]);
   assert.deepEqual(s.events[0]?.data, { branch: BRANCH, error: "deleteBranch broke" });
+});
+
+test("merge retries a failed syncDefault once and logs nothing when the retry works", async () => {
+  const s = setup({ pull: OPEN, run: PASSED, failFirst: { syncDefault: 1 } });
+  assert.deepEqual(await s.merger.merge(item, s.ctx), { commit: MERGE });
+  assert.deepEqual(s.calls.slice(-3), [SYNC, SYNC, DROP]);
+  assert.deepEqual(s.events.map((event) => event.kind), ["merge.finished"]);
+});
+
+test("merge logs sync.failed when syncDefault throws twice, still drops the branch and returns the commit", async () => {
+  const s = setup({ pull: OPEN, run: PASSED, fail: ["syncDefault"] });
+  assert.deepEqual(await s.merger.merge(item, s.ctx), { commit: MERGE });
+  assert.deepEqual(s.calls.slice(-3), [SYNC, SYNC, DROP]);
+  assert.deepEqual(s.events.map((event) => event.kind), ["sync.failed", "merge.finished"]);
+  assert.deepEqual(s.events[0]?.data, { step: "syncDefault", error: "syncDefault broke" });
+});
+
+test("merge logs sync.failed when dropBranch throws twice and returns the commit", async () => {
+  const s = setup({ pull: OPEN, run: PASSED, fail: ["dropBranch"] });
+  assert.deepEqual(await s.merger.merge(item, s.ctx), { commit: MERGE });
+  assert.deepEqual(s.calls.slice(-3), [SYNC, DROP, DROP]);
+  assert.deepEqual(s.events.map((event) => event.kind), ["sync.failed", "merge.finished"]);
+  assert.deepEqual(s.events[0]?.data, { step: "dropBranch", error: "dropBranch broke" });
+});
+
+test("merge still throws when the merge is refused, and neither sync call runs", async () => {
+  const s = setup({ pull: OPEN, run: PASSED, fail: ["mergePullRequest"] });
+  await assert.rejects(s.merger.merge(item, s.ctx), { message: "mergePullRequest broke" });
+  assert.deepEqual(s.calls, [FIND, ["checkRun", HEAD, CHECK], ["mergePullRequest", 7, HEAD]]);
+  assert.deepEqual(s.events, []);
 });
 
 test("undo closes an open pull request, deletes its branch, then drops the local one", async () => {
