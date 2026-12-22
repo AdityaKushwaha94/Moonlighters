@@ -1,6 +1,7 @@
 # Fix task 01: configuration from the environment
 
-Read `AGENTS.md` (hard rules, Stack) and `.env.example`. Do not read `node_modules`.
+Read `AGENTS.md` (hard rules, Stack). Do not read `node_modules`. Do not open `.env` or
+`.env.example`: every variable you need is in the table below.
 Write only `src/fix/config.ts` and `test/fix/config.test.ts`. Imports of our files use the `.ts`
 extension, types with `import type`. No enums, no parameter properties, no new dependencies.
 `noUncheckedIndexedAccess` is on.
