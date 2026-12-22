@@ -93,14 +93,28 @@ test("--planner with another value throws", () => {
 
 test("crew stub returns a crew named \"stub\" and respects items", async () => {
   const args = parseNightArgs(["--crew", "stub", "--items", "3"], {});
-  const crew = crewFor(args);
+  const crew = crewFor(args, {});
   assert.equal(crew.name, "stub");
   assert.ok(crew.scouts.length > 0);
   const found = await crew.scouts[0]!.find(freshDir());
   assert.equal(found.length, 3);
 });
 
-test("crew real throws", () => {
+test("crew real with a complete environment returns a crew named \"real\", without --planner agent", () => {
   const args = parseNightArgs(["--crew", "real"], {});
-  assert.throws(() => crewFor(args), /real crew is wired in at the checkpoint/);
+  assert.equal(args.planner, "fixed");
+  const crew = crewFor(args, {
+    OMEGA_MODEL: "test:model",
+    JANITOR_TARGET_REMOTE: "https://github.com/night-fork/mealie.git",
+    GITHUB_TOKEN: "fake-github-token",
+    SONAR_ORGANIZATION: "night-org",
+    SONAR_PROJECT_KEY_TARGET: "night-org_mealie",
+    SONAR_TOKEN: "fake-sonar-token"
+  });
+  assert.equal(crew.name, "real");
+});
+
+test("crew real with an empty environment throws", () => {
+  const args = parseNightArgs(["--crew", "real"], {});
+  assert.throws(() => crewFor(args, {}), /OMEGA_MODEL/);
 });
