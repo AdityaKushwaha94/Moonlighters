@@ -24,6 +24,8 @@ export interface Crew {
   importMap?(targetRoot: string): Promise<Record<string, string[]>>;
   /** Re-scans one file after a merge, to find work the merge revealed. */
   rescan?(file: string, targetRoot: string): Promise<Item[]>;
+  /** Numbers taken before the run starts, for the morning report's "before". */
+  baseline?(): Promise<Record<string, string>>;
 }
 
 /** The steps of one item, in order. The first failure stops the item. */
