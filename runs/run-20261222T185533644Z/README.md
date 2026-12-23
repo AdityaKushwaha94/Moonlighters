@@ -79,7 +79,7 @@ node --env-file-if-exists=.env src/engine/night.ts --crew real --planner agent -
 | Engine | this repo at `1f80157` |
 | Node | 22.22.2 |
 | Omega | `@future-agi/omega-core` 1.9.0 |
-| Tirion | 0.6.0.998, model Claude Opus 5.6, one headless call per item |
+| Tirion | 0.6.0.998, model Claude Opus 5.6 for the fixes (498 model calls), one headless call per item. Tirion's built-in memory step ran on Claude Haiku 5.5 (163 small calls). Both counts are from the night's exported Tirion sessions |
 | Planner and Skeptic | Omega agents on GLM 5.3 |
 | Machine | MacBook, Apple M1, 16 GB, macOS 15.7.3 |
 
