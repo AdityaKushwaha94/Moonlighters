@@ -44,9 +44,99 @@ The full work plan is in [docs/WORKPLAN.md](docs/WORKPLAN.md).
 
 ## Run it
 
-_To come: setup, environment variables, `npm run night`, `npm run report`._
+Requires Node.js 22.18 or later. The repository pins 22.22.2 in `.nvmrc`.
 
-Requires Node.js 22.18 or later.
+```sh
+git clone https://github.com/AdityaKushwaha94/Moonlighters.git
+cd Moonlighters
+nvm use          # or any Node.js 22.18+
+npm ci
+npm test         # the whole test suite, no keys needed
+```
+
+### Try it without any keys
+
+The stub crew touches nothing. It runs the real loop, board, log and Omega workflow with steps
+that only wait, so you can watch a night in under a minute.
+
+```sh
+npm run night -- --crew stub --items 12 --step-delay-ms 500 --state-dir /tmp/janitor-demo
+npm run report -- --state-dir /tmp/janitor-demo
+```
+
+The first command ends with a line like
+`night run run-... finished (queue-empty): {"queued":0,"in_progress":0,"merged":12,...}`.
+The second prints the morning report and writes it to `/tmp/janitor-demo/morning-report.md`.
+
+To watch a run while it works, start `npm run watch -- --state-dir /tmp/janitor-demo` in another
+terminal. It only reads the state folder.
+
+### A real shift
+
+The real crew needs a target working copy and three accounts. Copy `.env.example` to `.env` and
+fill in:
+
+| Variable | What it is |
+|---|---|
+| `JANITOR_TARGET_PATH` | A local clone of your fork of the target (we used mealie). |
+| `JANITOR_TARGET_REMOTE` | The fork, as `owner/repo`. Pull requests are opened and merged there only. |
+| `JANITOR_TARGET_BRANCH` | The fork's default branch. Ours is `mealie-next`. |
+| `GITHUB_TOKEN` | Pushes branches and merges pull requests in the fork. Never given to Tirion. |
+| `SONAR_TOKEN`, `SONAR_ORGANIZATION`, `SONAR_PROJECT_KEY_TARGET` | The fork's SonarQube Cloud project. Never given to Tirion. |
+| `OMEGA_MODEL` | The model for the Omega agents, as `<provider>:<model>`, plus that provider's key if it needs one. The real crew refuses to start without it. |
+| `JANITOR_TIRION_BIN`, `JANITOR_TIRION_ENV` | Where Tirion is, and the only extra variables it may see. |
+
+The target machine also needs Tirion signed in to a model, and `uv` for the target's own tools.
+
+```sh
+npm run night -- --crew real --hours 6
+npm run report
+npm run save-run
+```
+
+`--hours 6` makes the crew work a whole shift: when the queue is empty it scouts again and waits,
+and it stops by itself when the time is up. Add `--planner agent` to let the Planner agent choose
+the order. Without it the order is fixed.
+
+State lands in `state/` (or the folder given with `--state-dir`): `board.json` is the board,
+`run.log.jsonl` is the append-only run log, `checkpoint.json` is Omega's checkpoint of the item
+in progress. `npm run report` adds `morning-report.md`. `npm run save-run` copies the run into
+`runs/<run id>/` with a `SUMMARY.json`, ready to commit unchanged.
+
+### Pull the plug
+
+Kill the process in the middle of an item and start it again. It picks up at the step it was on.
+These are the exact steps we ran on 23 Dec, with the stub crew so they need no keys.
+
+Terminal 1:
+
+```sh
+npm run night -- --crew stub --items 12 --step-delay-ms 500 --state-dir /tmp/janitor-plug
+```
+
+Terminal 2, a few seconds later:
+
+```sh
+# the process id is in the log
+grep '"kind":"process.started"' /tmp/janitor-plug/run.log.jsonl
+kill -9 <that pid>
+```
+
+Terminal 1 again, the same command as before:
+
+```sh
+npm run night -- --crew stub --items 12 --step-delay-ms 500 --state-dir /tmp/janitor-plug
+grep -E '"kind":"process\.(started|resumed)"' /tmp/janitor-plug/run.log.jsonl
+```
+
+What we saw: the kill landed while item 10 was in its `proven` step. The second start logged
+`process.started` with `"resumed":true`, then `process.resumed` with
+`"from":"checkpoint","next":["janitor_proven"]`. The run kept its run id and finished with
+12 merged and 0 undone. The log holds 97 `step.started` events for 96 steps: the one interrupted
+step ran again, and no finished step was repeated.
+
+The same test runs in the test suite (`test/engine/kill.test.ts`), and on the real crew it is
+pull request 4 in the Evidence section below.
 
 ## Safety
 
