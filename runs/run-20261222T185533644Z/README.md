@@ -9,6 +9,7 @@ One unattended shift of the Night Janitor crew against our fork of mealie.
 | Length | 8 h 2 min |
 | Target | [`YOGESH256/mealie`](https://github.com/YOGESH256/mealie), branch `mealie-next`, from `210623e` to `3da4d31` |
 | Process starts | 1, no resume |
+| Untouched | 6 h 48 min in a row, from 01:39 IST to the end. One command was run on the machine at 01:38 IST, see "How it was run" |
 | Heartbeats | 483, longest gap between two log events 60 s |
 | Damaged log lines | 0 |
 
@@ -92,6 +93,12 @@ during the shift:
   `judged` (pull request #132), two were skipped at `doubted` with "fetch failed" (the Skeptic
   could not reach its model, which counts as unsafe), and the Planner fell back to the fixed
   order 23 times.
+
+**How long it ran untouched.** The rules ask that the agents are not touched for six hours in a
+row. The command at 01:38 IST is the only time anyone did anything on the machine, and it did not
+go to the run. Counted from the minute after it, the agents worked on their own from 01:39 to
+08:27:55 IST: 6 hours 48 minutes in a row. In that stretch they merged 138 of the 149 pull
+requests.
 
 ## Reading the Undone list
 
